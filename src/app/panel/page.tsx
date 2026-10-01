@@ -472,7 +472,7 @@ export default function FounderPanelPage() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-300 text-xs font-mono uppercase mb-2">
             <LayoutDashboard className="w-3.5 h-3.5" />
-            <span>Master Terminal Studio</span>
+            <span>Terminal Studio</span>
           </div>
           <h1 className="text-2xl sm:text-4xl font-extrabold text-white">Founder Control Panel</h1>
           <p className="text-xs sm:text-sm text-[#94A3B8] mt-1">
