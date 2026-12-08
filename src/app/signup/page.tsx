@@ -3,8 +3,9 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
-import { Mail, Lock, User, Phone, ArrowRight, Terminal, AlertCircle, KeyRound, CheckCircle2, ArrowLeft, ShieldCheck, RefreshCw, Eye, EyeOff, AlertTriangle } from 'lucide-react';
+import { Mail, Lock, User, Phone, ArrowRight, AlertCircle, KeyRound, CheckCircle2, ArrowLeft, ShieldCheck, RefreshCw, Eye, EyeOff, AlertTriangle, Code2, Globe2 } from 'lucide-react';
 
 export default function SignupPage() {
   const { signup, sendEmailOtp } = useAuth();
@@ -25,7 +26,6 @@ export default function SignupPage() {
   const [capsLockActive, setCapsLockActive] = useState(false);
 
   const [otpCode, setOtpCode] = useState('');
-  const [demoOtpHint, setDemoOtpHint] = useState('');
   const [countdown, setCountdown] = useState(0);
 
   const [error, setError] = useState('');
@@ -58,8 +58,8 @@ export default function SignupPage() {
       return;
     }
 
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (formData.password.length < 12 || formData.password.length > 128) {
+      setError('Use a password between 12 and 128 characters.');
       return;
     }
 
@@ -69,16 +69,13 @@ export default function SignupPage() {
     }
 
     setLoading(true);
-    const res = await sendEmailOtp(formData.email, formData.name);
+    const res = await sendEmailOtp(formData.email, formData.name, 'signup');
     setLoading(false);
 
     if (res.success) {
       setStep(2);
       setCountdown(60);
       setSuccessMsg('6-digit verification code has been dispatched to your email.');
-      if (res.otp) {
-        setDemoOtpHint(res.otp);
-      }
     } else {
       setError(res.error || 'Failed to dispatch verification OTP.');
     }
@@ -89,14 +86,13 @@ export default function SignupPage() {
     setError('');
     setSuccessMsg('');
     setLoading(true);
-    const res = await sendEmailOtp(formData.email, formData.name);
+    const res = await sendEmailOtp(formData.email, formData.name, 'signup');
     setLoading(false);
     if (res.success) {
       setCountdown(60);
       setSuccessMsg('A new verification code has been sent to your email.');
-      if (res.otp) {
-        setDemoOtpHint(res.otp);
-      }
+    } else {
+      setError(res.error || 'Failed to dispatch verification OTP.');
     }
   };
 
@@ -104,20 +100,8 @@ export default function SignupPage() {
     e.preventDefault();
     setError('');
 
-    if (!otpCode.trim() || otpCode.trim().length !== 6) {
+    if (!/^\d{6}$/.test(otpCode.trim())) {
       setError('Please enter the 6-digit verification code.');
-      return;
-    }
-
-    const rawOtp = localStorage.getItem(`vyrith_otp_${formData.email.toLowerCase().trim()}`);
-    if (!rawOtp) {
-      setError('Verification code is invalid or expired.');
-      return;
-    }
-
-    const { otp, expiry } = JSON.parse(rawOtp);
-    if (Date.now() > expiry || otp !== otpCode.trim()) {
-      setError('Verification code is invalid or expired.');
       return;
     }
 
@@ -127,11 +111,11 @@ export default function SignupPage() {
       email: formData.email,
       phone: formData.phone,
       password: formData.password,
+      otp: otpCode.trim(),
     });
     setLoading(false);
 
     if (res.success) {
-      localStorage.removeItem(`vyrith_otp_${formData.email.toLowerCase().trim()}`);
       router.push('/dashboard');
     } else {
       setError(res.error || 'Registration failed.');
@@ -139,25 +123,68 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="w-full flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
-      <div className="w-full max-w-[460px] border border-white/10 bg-[#121826]/80 backdrop-blur-2xl p-6 sm:p-9 rounded-3xl shadow-2xl relative">
-        
-        <div className="text-center space-y-2 mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center mx-auto text-blue-400 mb-3 shadow-[0_0_20px_-3px_rgba(59,130,246,0.5)]">
-            <Terminal className="w-6 h-6" />
+    <div className="auth-page relative flex w-full flex-1 items-center justify-center overflow-hidden px-4 py-8 sm:py-12">
+      <motion.div aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="pointer-events-none absolute left-1/2 top-1/2 h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/[0.06] blur-3xl" />
+      <div className="relative grid w-full max-w-6xl items-center gap-10 lg:grid-cols-[0.9fr_1fr] lg:gap-16">
+      <section className="hidden max-w-xl space-y-8 lg:block">
+        <div className="flex items-center gap-3">
+          <img src="/icons/logo.png" alt="" className="h-12 w-12 rounded-2xl" />
+          <div>
+            <p className="font-bold tracking-[0.16em] text-white">VYRITH STUDIO</p>
+            <p className="text-[10px] uppercase tracking-[0.18em] text-slate-400">Join the workspace</p>
           </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-white">Create Credentials</h1>
-          <p className="text-xs text-[#94A3B8]">
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-300">Start building</p>
+          <h2 className="mt-4 text-5xl font-semibold leading-[1.08] tracking-[-0.04em] text-white">Your next idea deserves a place to grow.</h2>
+          <p className="mt-5 max-w-lg text-sm leading-7 text-slate-400">Create a studio account to follow projects, access releases, and stay connected with the Vyrith community.</p>
+        </div>
+        <div className="space-y-3">
+          {[['Verified email', 'Confirm ownership of your email address.'], ['Protected account', 'Your password is stored securely.']].map(([title, description], index) => {
+            const Icon = index === 0 ? ShieldCheck : Lock;
+            return (
+              <div key={title} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.035] p-4">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 text-blue-300"><Icon className="h-5 w-5" /></span>
+                <div><p className="text-sm font-semibold text-white">{title}</p><p className="mt-1 text-xs text-slate-400">{description}</p></div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+      <motion.div
+        initial={{ opacity: 0, y: 22, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        className="auth-card relative w-full max-w-[520px] overflow-hidden rounded-[2rem] border border-white/10 bg-[#111827]/90 p-6 shadow-[0_35px_100px_-50px_rgba(0,0,0,0.9)] backdrop-blur-2xl sm:p-9"
+      >
+        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-indigo-500/10 blur-3xl" />
+
+        <div className="relative mb-6 space-y-2 text-center">
+          <motion.div whileHover={{ rotate: 4, scale: 1.04 }} transition={{ type: 'spring', stiffness: 350, damping: 18 }} className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-blue-400/20 bg-[#090D16] p-2 shadow-[0_0_28px_-10px_rgba(59,130,246,0.7)]">
+            <img src="/icons/logo.png" alt="Vyrith Studio" className="h-full w-full" />
+          </motion.div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-blue-300">Vyrith Studio workspace</p>
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Create your account</h1>
+          <p className="text-sm text-[#94A3B8]">
             {step === 1 ? '1. Account Information' : '2. Email Security Verification'}
           </p>
+          <div className="mx-auto mt-4 flex max-w-[220px] items-center gap-2" aria-label={`Registration step ${step} of 2`}>
+            {[1, 2].map((stepNumber) => (
+              <span key={stepNumber} className={`h-1 flex-1 overflow-hidden rounded-full ${stepNumber <= step ? 'bg-blue-500/20' : 'bg-white/[0.08]'}`}>
+                {stepNumber <= step && <motion.span layoutId="signup-progress" className="block h-full w-full rounded-full bg-blue-400" transition={{ duration: 0.3 }} />}
+              </span>
+            ))}
+          </div>
         </div>
 
+        <AnimatePresence initial={false}>
         {error && (
-          <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
+          <motion.div initial={{ opacity: 0, height: 0, y: -6 }} animate={{ opacity: 1, height: 'auto', y: 0 }} exit={{ opacity: 0, height: 0, y: -4 }} className="mb-4 flex items-center gap-2 overflow-hidden rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-400">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
 
         {capsLockActive && (
           <div className="mb-4 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center gap-2 font-mono">
@@ -165,29 +192,20 @@ export default function SignupPage() {
             <span>CAPS LOCK is ON</span>
           </div>
         )}
+        <p className="mb-4 text-[11px] leading-5 text-slate-400">Use 12–128 characters. A longer, unique passphrase is easier to remember and harder to guess.</p>
 
+        <AnimatePresence initial={false}>
         {successMsg && (
-          <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center gap-2">
+          <motion.div initial={{ opacity: 0, height: 0, y: -6 }} animate={{ opacity: 1, height: 'auto', y: 0 }} exit={{ opacity: 0, height: 0, y: -4 }} className="mb-4 flex items-center gap-2 overflow-hidden rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-400">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{successMsg}</span>
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
 
-        {demoOtpHint && step === 2 && (
-          <div className="mb-4 p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-300 text-[11px] font-mono flex items-center justify-between">
-            <span>Terminal Demo OTP: <strong className="text-white text-xs">{demoOtpHint}</strong></span>
-            <button 
-              type="button" 
-              onClick={() => setOtpCode(demoOtpHint)}
-              className="text-[10px] text-blue-400 hover:underline font-bold"
-            >
-              Auto Fill
-            </button>
-          </div>
-        )}
-
+        <AnimatePresence mode="wait" initial={false}>
         {step === 1 ? (
-          <form onSubmit={handleStep1Submit} className="space-y-3.5">
+          <motion.form key="account-details" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.24 }} onSubmit={handleStep1Submit} className="space-y-3.5">
             <div>
               <label className="text-[11px] uppercase tracking-wider text-[#94A3B8] font-medium block mb-1">
                 Full Name *
@@ -197,6 +215,8 @@ export default function SignupPage() {
                 <input
                   type="text"
                   required
+                  maxLength={100}
+                  autoComplete="name"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#090D16] border border-white/10 text-xs text-white focus:outline-none focus:border-blue-500 transition-colors"
@@ -213,6 +233,8 @@ export default function SignupPage() {
                 <input
                   type="email"
                   required
+                  maxLength={254}
+                  autoComplete="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#090D16] border border-white/10 text-xs text-white focus:outline-none focus:border-blue-500 transition-colors"
@@ -229,6 +251,8 @@ export default function SignupPage() {
                 <input
                   type="tel"
                   required
+                  maxLength={32}
+                  autoComplete="tel"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#090D16] border border-white/10 text-xs text-white focus:outline-none focus:border-blue-500 transition-colors"
@@ -246,7 +270,10 @@ export default function SignupPage() {
                   <input
                     type={showPass ? 'text' : 'password'}
                     required
-                    placeholder="••••••••"
+                    minLength={12}
+                    maxLength={128}
+                    autoComplete="new-password"
+                    placeholder="At least 12 characters"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     onKeyDown={handleKeyDown}
@@ -256,6 +283,7 @@ export default function SignupPage() {
                   <button
                     type="button"
                     onClick={() => setShowPass(!showPass)}
+                    aria-label={showPass ? 'Hide password' : 'Show password'}
                     className="absolute right-2.5 top-2.5 text-[#94A3B8] hover:text-white"
                   >
                     {showPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -272,7 +300,10 @@ export default function SignupPage() {
                   <input
                     type={showConfirmPass ? 'text' : 'password'}
                     required
-                    placeholder="••••••••"
+                    minLength={12}
+                    maxLength={128}
+                    autoComplete="new-password"
+                    placeholder="Re-enter password"
                     value={formData.confirmPassword}
                     onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                     onKeyDown={handleKeyDown}
@@ -282,6 +313,7 @@ export default function SignupPage() {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPass(!showConfirmPass)}
+                    aria-label={showConfirmPass ? 'Hide password' : 'Show password'}
                     className="absolute right-2.5 top-2.5 text-[#94A3B8] hover:text-white"
                   >
                     {showConfirmPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -298,9 +330,9 @@ export default function SignupPage() {
               <span>{loading ? 'Dispatching OTP...' : 'Send Verification OTP'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
-          </form>
+          </motion.form>
         ) : (
-          <form onSubmit={handleFinalSignup} className="space-y-4">
+          <motion.form key="email-verification" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.24 }} onSubmit={handleFinalSignup} className="space-y-4">
             <div className="p-3 rounded-xl bg-[#090D16] border border-white/10 space-y-1">
               <span className="text-[10px] text-[#94A3B8] uppercase tracking-widest font-mono">OTP Target Email</span>
               <p className="text-xs font-bold text-white font-mono truncate">{formData.email}</p>
@@ -353,18 +385,20 @@ export default function SignupPage() {
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs tracking-wider uppercase shadow-[0_0_20px_-3px_rgba(59,130,246,0.5)] transition-all mt-3 disabled:opacity-50"
             >
               <ShieldCheck className="w-4 h-4" />
-              <span>{loading ? 'Creating Account...' : 'Verify OTP & Create Credentials'}</span>
+              <span>{loading ? 'Creating account...' : 'Verify & create account'}</span>
             </button>
-          </form>
+          </motion.form>
         )}
+        </AnimatePresence>
 
         <p className="mt-6 text-center text-xs text-[#94A3B8]">
           Already have an account?{' '}
-          <Link href="/login" className="text-blue-400 hover:underline font-semibold">
+          <Link href="/login" className="font-semibold text-blue-400 transition-colors hover:text-blue-300 hover:underline">
             Sign In
           </Link>
         </p>
-      </div>
+      </motion.div>
+    </div>
     </div>
   );
 }

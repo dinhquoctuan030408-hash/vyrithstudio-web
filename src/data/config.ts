@@ -12,7 +12,19 @@ export interface AppItem {
   status: AppProjectStatus;
   tags?: string[];
   downloadEnabled?: boolean;
+  detailedDocs?: string;
 }
+
+export const getAppDocumentation = (app: AppItem): string => app.detailedDocs?.trim() || [
+  '## Overview',
+  app.description || `${app.name} is an application developed by Vyrith Studio.`,
+  '',
+  '## Release information',
+  `- Version: ${app.version}`,
+  `- Category: ${app.category}`,
+  '',
+  ...(app.tags?.length ? ['## Tags', ...app.tags.map((tag) => `- ${tag}`)] : []),
+].join('\n');
 
 export interface ProjectAttachment {
   name: string;
@@ -37,6 +49,43 @@ export interface UpcomingProject {
   attachments?: ProjectAttachment[];
 }
 
+export interface DashboardAchievement {
+  id: string;
+  title: string;
+  description: string;
+  metric: string;
+}
+
+export interface DashboardContent {
+  heroKicker: string;
+  heroTitle: string;
+  heroDescription: string;
+  appsHeading: string;
+  appsDescription: string;
+  projectsHeading: string;
+  projectsDescription: string;
+  achievementsHeading: string;
+  achievementsDescription: string;
+  achievements: DashboardAchievement[];
+}
+
+export const DEFAULT_DASHBOARD_CONTENT: DashboardContent = {
+  heroKicker: 'Independent software & game studio',
+  heroTitle: 'Building the future of software and play.',
+  heroDescription: 'Vyrith Studio is an independent research and development hub specializing in software engineering, embedded systems, and next-generation game experiences.',
+  appsHeading: 'Tools built to move work forward',
+  appsDescription: 'A closer look at the applications and systems made by Vyrith Studio.',
+  projectsHeading: 'Ideas in motion',
+  projectsDescription: 'Research, engineering, and interactive worlds currently taking shape.',
+  achievementsHeading: 'Milestones worth sharing',
+  achievementsDescription: 'A growing record of releases, experiments, and community progress.',
+  achievements: [
+    { id: 'milestone-1', metric: '01', title: 'Product releases', description: 'Share a notable launch or product update with your visitors.' },
+    { id: 'milestone-2', metric: '02', title: 'Research breakthroughs', description: 'Highlight an engineering experiment or meaningful R&D milestone.' },
+    { id: 'milestone-3', metric: '03', title: 'Community moments', description: 'Celebrate a community achievement or collaboration.' },
+  ],
+};
+
 export interface FeedbackMessage {
   id: string;
   userId: string;
@@ -57,6 +106,23 @@ export interface FeedbackThread {
   messages: FeedbackMessage[];
 }
 
+export interface AboutUsContent {
+  heading: string;
+  introduction: string;
+  founderName: string;
+  founderTitle: string;
+  founderEmail: string;
+  founderPhone: string;
+  founderAvatar: string;
+  founderBio: string;
+  discordUrl: string;
+  facebookUrl: string;
+  tiktokUrl: string;
+  coreTechnology: string;
+  nextGenGaming: string;
+  globalScalability: string;
+}
+
 export const STUDIO_CONFIG = {
   founder: {
     uid: "VYR-FOUNDER-0001",
@@ -64,17 +130,16 @@ export const STUDIO_CONFIG = {
     title: "Founder & Lead Systems Architect",
     email: "dinhquoctuan030408@gmail.com",
     phone: "0976853340",
-    avatar: "/icons/avatar-founder.png",
+    avatar: "/icons/avatar-founder.jpg",
     bio: "Passionate about low-level systems engineering, game engine architecture, and high-performance distributed computing."
   },
 
   founderAuth: {
     uid: "VYR-FOUNDER-0001",
     email: "dinhquoctuan030408@gmail.com",
-    password: "Dinhquoctuan0304#",
     name: "Đinh Quốc Tuấn (Founder)",
     phone: "0976853340",
-    avatar: "/icons/avatar-founder.png",
+    avatar: "/icons/avatar-founder.jpg",
     role: "FOUNDER"
   },
 
@@ -82,6 +147,14 @@ export const STUDIO_CONFIG = {
     facebook: "https://www.facebook.com/ahyeongege",
     tiktok: "https://www.tiktok.com/@eyes3408",
     discord: "https://discord.gg/YYJBbHYFq2",
+  },
+
+  aboutUs: {
+    heading: 'About Vyrith Studio',
+    introduction: 'Bridging low-level systems engineering with interactive virtual worlds.',
+    coreTechnology: 'Deterministic memory safety, cache-conscious C++ systems, and hardware-accelerated computation.',
+    nextGenGaming: 'Real-time physics routines, custom rendering shaders, and modular Luau game engines.',
+    globalScalability: 'Cross-platform production tools deployed on distributed low-latency edge networks.',
   },
 
   activeApps: [
@@ -96,7 +169,8 @@ export const STUDIO_CONFIG = {
       status: 'Ready',
       tags: ['AI Powered', 'IDE', 'Luau', 'Roblox'],
       downloadUrl: 'https://github.com/dinhquoctuan030408-hash/vyrith-code-studio/releases/latest/download/VyrithCode-Setup.zip',
-      downloadEnabled: true
+      downloadEnabled: true,
+      detailedDocs: '## Overview\nVyrith Code is a development environment for building Roblox experiences with an integrated AI workflow and real-time Luau synchronization.\n\n## Getting started\n1. Download and install the latest release.\n2. Sign in to your Vyrith account.\n3. Open a project folder and connect Roblox Studio.\n\n## Key features\n- AI-assisted code generation\n- Luau editing and project tools\n- Live synchronization with Roblox Studio'
     },
     {
       id: 'vyrith-code-sync',
@@ -109,7 +183,8 @@ export const STUDIO_CONFIG = {
       status: 'Ready',
       tags: ['Plugin', 'Sync Engine', 'Luau'],
       downloadUrl: 'https://github.com/dinhquoctuan030408-hash/vyrith-sync-lugin/archive/refs/heads/main.zip',
-      downloadEnabled: true
+      downloadEnabled: true,
+      detailedDocs: '## Overview\nVyrith Code Sync connects Vyrith Code with Roblox Studio for two-way Luau synchronization.\n\n## Setup\n1. Install the plugin in Roblox Studio.\n2. Open Vyrith Code and select a project.\n3. Pair the plugin using its connection panel.\n\n## Troubleshooting\nConfirm both applications are online and that the selected project is available.'
     },
     {
       id: 'vyrith-student',
@@ -122,7 +197,8 @@ export const STUDIO_CONFIG = {
       status: 'Ready',
       tags: ['Education', 'Finance', 'Utility'],
       downloadUrl: 'https://github.com/dinhquoctuan030408-hash/vyrith-code-studio/releases/download/v1.0.0/VyrithStudent-Beta.zip',
-      downloadEnabled: true
+      downloadEnabled: true,
+      detailedDocs: '## Overview\nVyrith Student brings study planning and personal finance tools together in one workspace.\n\n## Current release\nThis beta build is under active development. Back up important data before upgrading.'
     }
   ] as AppItem[],
 
@@ -173,4 +249,21 @@ export const STUDIO_CONFIG = {
       attachments: []
     }
   ] as UpcomingProject[]
+};
+
+export const DEFAULT_ABOUT_US_CONTENT: AboutUsContent = {
+  heading: STUDIO_CONFIG.aboutUs.heading,
+  introduction: STUDIO_CONFIG.aboutUs.introduction,
+  founderName: STUDIO_CONFIG.founder.name,
+  founderTitle: STUDIO_CONFIG.founder.title,
+  founderEmail: STUDIO_CONFIG.founder.email,
+  founderPhone: STUDIO_CONFIG.founder.phone,
+  founderAvatar: STUDIO_CONFIG.founder.avatar,
+  founderBio: STUDIO_CONFIG.founder.bio,
+  discordUrl: STUDIO_CONFIG.socialLinks.discord,
+  facebookUrl: STUDIO_CONFIG.socialLinks.facebook,
+  tiktokUrl: STUDIO_CONFIG.socialLinks.tiktok,
+  coreTechnology: STUDIO_CONFIG.aboutUs.coreTechnology,
+  nextGenGaming: STUDIO_CONFIG.aboutUs.nextGenGaming,
+  globalScalability: STUDIO_CONFIG.aboutUs.globalScalability,
 };

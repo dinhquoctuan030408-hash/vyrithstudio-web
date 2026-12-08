@@ -3,14 +3,20 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
-import { Mail, Lock, ArrowRight, Terminal, AlertCircle, CheckSquare, Square, Eye, EyeOff, AlertTriangle } from 'lucide-react';
+import { Mail, Lock, ArrowRight, ShieldCheck, AlertCircle, CheckSquare, Square, Eye, EyeOff, AlertTriangle, Sparkles, Code2, Zap } from 'lucide-react';
 
 function LoginForm() {
   const { login } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get('redirect') || '/dashboard';
+  const requestedRedirect = searchParams.get('redirect') || '/dashboard';
+  const redirectUrl = requestedRedirect.startsWith('/')
+    && !requestedRedirect.startsWith('//')
+    && !requestedRedirect.includes('\\')
+    ? requestedRedirect
+    : '/dashboard';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,6 +25,7 @@ function LoginForm() {
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const passwordResetComplete = searchParams.get('reset') === 'success';
 
   useEffect(() => {
     document.title = 'Vyrith Studio - Sign In';
@@ -54,21 +61,35 @@ function LoginForm() {
   };
 
   return (
-    <div className="w-full max-w-[420px] border border-white/10 bg-[#121826]/80 backdrop-blur-2xl p-6 sm:p-9 rounded-3xl shadow-2xl relative">
-      <div className="text-center space-y-2 mb-6">
-        <div className="w-12 h-12 rounded-2xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center mx-auto text-blue-400 mb-3 shadow-[0_0_20px_-3px_rgba(59,130,246,0.5)]">
-          <Terminal className="w-6 h-6" />
-        </div>
-        <h1 className="text-xl sm:text-2xl font-extrabold text-white">Access Terminal</h1>
-        <p className="text-xs text-[#94A3B8]">Sign in to access your Vyrith Studio workspace</p>
+    <motion.div
+      initial={{ opacity: 0, y: 22, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      className="auth-card relative w-full max-w-[480px] overflow-hidden rounded-[2rem] border border-white/10 bg-[#111827]/90 p-6 shadow-[0_35px_100px_-50px_rgba(0,0,0,0.9)] backdrop-blur-2xl sm:p-9"
+    >
+      <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-blue-500/10 blur-3xl" />
+      <div className="relative mb-7 space-y-2 text-center">
+        <motion.div whileHover={{ rotate: 4, scale: 1.04 }} transition={{ type: 'spring', stiffness: 350, damping: 18 }} className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-400/20 bg-[#090D16] p-2 shadow-[0_0_32px_-10px_rgba(59,130,246,0.7)]">
+          <img src="/icons/logo.png" alt="Vyrith Studio" className="h-full w-full" />
+        </motion.div>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-blue-300">Vyrith Studio workspace</p>
+        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Welcome back</h1>
+        <p className="mx-auto max-w-sm text-sm leading-6 text-[#94A3B8]">Sign in securely to continue building with your studio workspace.</p>
       </div>
 
+      <AnimatePresence initial={false}>
+      {passwordResetComplete && (
+        <motion.div initial={{ opacity: 0, height: 0, y: -6 }} animate={{ opacity: 1, height: 'auto', y: 0 }} className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-300" role="status">
+          Password updated successfully. Sign in with your new password.
+        </motion.div>
+      )}
       {error && (
-        <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
+        <motion.div initial={{ opacity: 0, height: 0, y: -6 }} animate={{ opacity: 1, height: 'auto', y: 0 }} exit={{ opacity: 0, height: 0, y: -4 }} className="mb-4 flex items-center gap-2 overflow-hidden rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-400">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {capsLockActive && (
         <div className="mb-4 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center gap-2 font-mono">
@@ -80,16 +101,18 @@ function LoginForm() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="text-[11px] uppercase tracking-wider text-[#94A3B8] font-medium block mb-1.5 font-mono">
-            Email address
+            Email address or admin username
           </label>
-          <div className="relative">
+          <div className="auth-input-wrap relative">
             <Mail className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-3.5" />
             <input
-              type="email"
+              type="text"
               required
+              autoComplete="username"
+              placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#090D16] border border-white/10 text-xs text-white focus:outline-none focus:border-blue-500 transition-colors"
+              className="w-full rounded-xl border border-white/10 bg-[#090D16] py-3 pl-10 pr-4 text-xs text-white transition-all duration-200 placeholder:text-[#94A3B8]/60 hover:border-white/20 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
             />
           </div>
         </div>
@@ -98,67 +121,105 @@ function LoginForm() {
           <label className="text-[11px] uppercase tracking-wider text-[#94A3B8] font-medium block mb-1.5 font-mono">
             Password
           </label>
-          <div className="relative">
+          <div className="auth-input-wrap relative">
             <Lock className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-3.5" />
             <input
               type={showPassword ? 'text' : 'password'}
               required
+              autoComplete="current-password"
+              placeholder="Enter your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={handleKeyDown}
               onKeyUp={handleKeyDown}
-              className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#090D16] border border-white/10 text-xs text-white focus:outline-none focus:border-blue-500 transition-colors"
+              className="w-full rounded-xl border border-white/10 bg-[#090D16] py-3 pl-10 pr-10 text-xs text-white transition-all duration-200 placeholder:text-[#94A3B8]/60 hover:border-white/20 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
               className="absolute right-3 top-3 text-[#94A3B8] hover:text-white"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
+          <div className="mt-2 text-right">
+            <Link href="/forgot-password" className="text-xs font-medium text-blue-400 transition-colors hover:text-blue-300 hover:underline">
+              Forgot password?
+            </Link>
+          </div>
         </div>
 
         <div 
           onClick={() => setRememberMe(!rememberMe)}
-          className="flex items-center gap-2 cursor-pointer select-none text-xs text-[#94A3B8] hover:text-white pt-1"
+          role="checkbox"
+          aria-checked={rememberMe}
+          tabIndex={0}
+          onKeyDown={(event) => {
+            if (event.key === ' ' || event.key === 'Enter') {
+              event.preventDefault();
+              setRememberMe(!rememberMe);
+            }
+          }}
+          className="flex cursor-pointer select-none items-center gap-2 pt-1 text-xs text-[#94A3B8] transition-colors hover:text-white focus-visible:rounded focus-visible:outline"
         >
           {rememberMe ? (
             <CheckSquare className="w-4 h-4 text-blue-400" />
           ) : (
             <Square className="w-4 h-4 text-[#94A3B8]" />
           )}
-          <span>Remember login credentials</span>
+          <span>Remember email on this device</span>
         </div>
 
         <button
           type="submit"
           disabled={loading}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs tracking-wider uppercase shadow-[0_0_20px_-3px_rgba(59,130,246,0.5)] transition-all mt-4 disabled:opacity-50"
+          className="group mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-xs font-semibold uppercase tracking-wider text-white shadow-[0_0_20px_-3px_rgba(59,130,246,0.5)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-blue-500 hover:shadow-[0_12px_30px_-14px_rgba(59,130,246,0.75)] disabled:cursor-wait disabled:opacity-50"
         >
+          {loading ? <Sparkles className="h-4 w-4 animate-pulse" /> : <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />}
           <span>{loading ? 'Authenticating...' : 'Sign In'}</span>
-          <ArrowRight className="w-4 h-4" />
         </button>
       </form>
 
       <p className="mt-6 text-center text-xs text-[#94A3B8]">
         Don't have an account?{' '}
-        <Link href="/signup" className="text-blue-400 hover:underline font-semibold">
+        <Link href="/signup" className="font-semibold text-blue-400 transition-colors hover:text-blue-300 hover:underline">
           Sign Up
         </Link>
       </p>
-    </div>
+    </motion.div>
   );
 }
 
 export default function LoginPage() {
   return (
-    <div className="w-full flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
+    <div className="auth-page relative flex w-full flex-1 items-center justify-center overflow-hidden px-4 py-8 sm:py-12">
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-[40rem] w-[40rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/[0.07] blur-3xl" />
+      <div className="relative grid w-full max-w-6xl items-center gap-10 lg:grid-cols-[1fr_0.9fr] lg:gap-16">
+      <section className="hidden max-w-xl space-y-8 lg:block">
+        <div className="flex items-center gap-3">
+          <img src="/icons/logo.png" alt="" className="h-12 w-12 rounded-2xl" />
+          <div>
+            <p className="font-bold tracking-[0.16em] text-white">VYRITH STUDIO</p>
+            <p className="text-[10px] uppercase tracking-[0.18em] text-slate-400">Independent software & game studio</p>
+          </div>
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-300">Build with intention</p>
+          <h2 className="mt-4 text-5xl font-semibold leading-[1.08] tracking-[-0.04em] text-white">A better workspace for ideas in motion.</h2>
+          <p className="mt-5 max-w-lg text-sm leading-7 text-slate-400">Sign in to access your studio profile, project details, releases, and member tools.</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4"><Code2 className="h-5 w-5 text-blue-300" /><p className="mt-3 text-sm font-semibold text-white">Thoughtful tools</p><p className="mt-1 text-xs text-slate-400">Made to support focused work.</p></div>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4"><Zap className="h-5 w-5 text-indigo-300" /><p className="mt-3 text-sm font-semibold text-white">One studio</p><p className="mt-1 text-xs text-slate-400">Projects, releases, and people.</p></div>
+        </div>
+      </section>
       <Suspense fallback={
         <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
       }>
         <LoginForm />
       </Suspense>
+      </div>
     </div>
   );
 }

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none">
+  <defs>
+    <linearGradient id="background" x1="20" y1="10" x2="145" y2="152" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1E3A68"/>
+      <stop offset="1" stop-color="#0B1220"/>
+    </linearGradient>
+    <linearGradient id="silhouette" x1="80" y1="47" x2="80" y2="151" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B9D9FF"/>
+      <stop offset="1" stop-color="#598DE0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 76 -76 0 80 78)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4387EF" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#4387EF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="160" height="160" rx="32" fill="url(#background)"/>
+  <rect width="160" height="160" rx="32" fill="url(#glow)"/>
+  <circle cx="80" cy="80" r="62" stroke="#8DB9FF" stroke-opacity=".24"/>
+  <circle cx="80" cy="80" r="53" stroke="#8DB9FF" stroke-opacity=".12" stroke-dasharray="2 7"/>
+  <path d="M37 143c3-22 19-36 43-36s40 14 43 36" fill="url(#silhouette)"/>
+  <circle cx="80" cy="70" r="24" fill="url(#silhouette)"/>
+  <path d="M61 72c0-19 8-29 22-29 11 0 20 8 21 23-9-1-16-5-21-11-5 8-12 13-22 17Z" fill="#152744"/>
+  <circle cx="125" cy="40" r="3" fill="#9CC6FF"/>
+  <circle cx="34" cy="107" r="2" fill="#9CC6FF" fill-opacity=".7"/>
+</svg>

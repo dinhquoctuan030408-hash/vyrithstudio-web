@@ -3,13 +3,15 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'framer-motion';
 import StudioIcon from '@/components/StudioIcon';
 import StatusBadge from '@/components/StatusBadge';
-import MarkdownRenderer from '@/components/MarkdownRenderer';
+import DocumentationExplorer from '@/components/DocumentationExplorer';
+import { AnimatedProgressBar, PageFrame, RevealSection, STUDIO_EASE } from '@/components/MotionPrimitives';
 import { useAuth } from '@/context/AuthContext';
 import { fetchProjectById } from '@/data/projectManager';
 import { UpcomingProject, ProjectAttachment } from '@/data/config';
-import { ArrowLeft, Download, FileText, Lock, Sparkles, Image as ImageIcon, Eye } from 'lucide-react';
+import { ArrowLeft, Download, FileText, Lock, Sparkles, Image as ImageIcon, Eye, X } from 'lucide-react';
 
 export default function ProjectDetailPage() {
   const params = useParams();
@@ -50,7 +52,7 @@ export default function ProjectDetailPage() {
 
   if (!project) {
     return (
-      <div className="w-full max-w-4xl mx-auto px-4 py-24 text-center space-y-5">
+      <PageFrame className="w-full max-w-4xl mx-auto px-4 py-24 text-center space-y-5">
         <div className="w-12 h-12 rounded-2xl bg-blue-600/10 border border-blue-500/30 flex items-center justify-center mx-auto text-blue-400">
           <Sparkles className="w-6 h-6" />
         </div>
@@ -60,7 +62,7 @@ export default function ProjectDetailPage() {
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Projects</span>
         </Link>
-      </div>
+      </PageFrame>
     );
   }
 
@@ -81,16 +83,15 @@ export default function ProjectDetailPage() {
   };
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10">
-      
+    <PageFrame className="catalog-page w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-8 sm:space-y-10">
       {/* Top back */}
-      <Link href="/project" className="inline-flex items-center gap-2 text-xs font-mono text-[#94A3B8] hover:text-white transition-colors">
-        <ArrowLeft className="w-4 h-4" />
+      <Link href="/project" className="group inline-flex items-center gap-2 text-xs font-mono text-[#94A3B8] hover:text-white transition-colors">
+        <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
         <span>Back to Projects</span>
       </Link>
 
       {/* Header */}
-      <div className="border border-white/10 bg-[#121826]/80 backdrop-blur-xl p-6 sm:p-10 rounded-3xl space-y-6 shadow-[0_0_30px_-5px_rgba(59,130,246,0.15)]">
+      <div className="catalog-hero border border-white/10 bg-[#121826]/80 backdrop-blur-xl p-6 sm:p-10 rounded-[2rem] space-y-6 shadow-[0_0_30px_-5px_rgba(59,130,246,0.15)]">
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
           <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border border-white/10 bg-[#090D16] p-3 flex items-center justify-center shrink-0 shadow-md">
             <StudioIcon src={project.icon} alt={project.name} fallbackType="sparkles" />
@@ -111,84 +112,79 @@ export default function ProjectDetailPage() {
             <span className="text-[#94A3B8]">Completion Progress</span>
             <span className="text-blue-400 font-bold">{project.progress}%</span>
           </div>
-          <div className="w-full h-2 bg-[#090D16] rounded-full overflow-hidden border border-white/10">
-            <div
-              className="h-full bg-gradient-to-r from-blue-600 to-indigo-500 rounded-full shadow-[0_0_12px_#3B82F6]"
-              style={{ width: `${project.progress}%` }}
-            />
-          </div>
+          <AnimatedProgressBar value={project.progress} />
         </div>
       </div>
 
-      {/* Tech Stack & Tags */}
-      <div className="border border-white/10 bg-[#121826]/60 backdrop-blur-xl p-6 rounded-2xl space-y-3">
-        <h3 className="text-xs uppercase tracking-wider font-mono text-[#94A3B8]">Tech Stack & Tags</h3>
-        <div className="flex flex-wrap gap-2">
-          {project.techStack.map(tech => (
-            <span key={tech} className="px-3 py-1 rounded-lg bg-[#182234] border border-white/10 text-xs font-mono text-blue-300 font-semibold">
-              {tech}
-            </span>
-          ))}
-          {project.tags && project.tags.map(t => (
-            <span key={t} className="px-3 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-xs font-mono text-blue-400">
-              {t}
-            </span>
-          ))}
-        </div>
+      {/* Tech Stack & Overview Bento Row */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+        <RevealSection className="catalog-section border border-white/10 bg-[#121826]/70 backdrop-blur-xl p-6 sm:p-8 rounded-2xl space-y-3">
+          <h2 className="text-lg font-bold text-white">Project Overview</h2>
+          <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
+            {project.overview || project.tagline}
+          </p>
+        </RevealSection>
+
+        <RevealSection className="catalog-section border border-white/10 bg-[#121826]/60 backdrop-blur-xl p-6 rounded-2xl space-y-3">
+          <h3 className="text-xs uppercase tracking-wider font-mono text-[#94A3B8]">Tech Stack &amp; Tags</h3>
+          <div className="flex flex-wrap gap-2">
+            {project.techStack.map(tech => (
+              <span key={tech} className="px-3 py-1 rounded-lg bg-[#182234] border border-white/10 text-xs font-mono text-blue-300 font-semibold">
+                {tech}
+              </span>
+            ))}
+            {project.tags && project.tags.map(t => (
+              <span key={t} className="px-3 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-xs font-mono text-blue-400">
+                {t}
+              </span>
+            ))}
+          </div>
+        </RevealSection>
       </div>
 
       {/* Gallery Screenshots */}
       {project.galleryImages && project.galleryImages.length > 0 && (
-        <div className="border border-white/10 bg-[#121826]/70 backdrop-blur-xl p-6 sm:p-8 rounded-2xl space-y-4">
+        <RevealSection className="catalog-section border border-white/10 bg-[#121826]/70 backdrop-blur-xl p-6 sm:p-8 rounded-2xl space-y-4">
           <div className="flex items-center gap-2">
             <ImageIcon className="w-5 h-5 text-blue-400" />
-            <h2 className="text-lg font-bold text-white">Visual Previews & Screenshots</h2>
+            <h2 className="text-lg font-bold text-white">Visual Previews &amp; Screenshots</h2>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             {project.galleryImages.map((img, idx) => (
-              <div 
+              <button
                 key={idx}
+                type="button"
                 onClick={() => setSelectedImage(img)}
-                className="relative group rounded-xl overflow-hidden border border-white/10 aspect-video bg-[#090D16] cursor-pointer hover:border-blue-500/50 transition-all"
+                className="relative group rounded-xl overflow-hidden border border-white/10 aspect-video bg-[#090D16] cursor-pointer hover:border-blue-500/50 transition-all text-left"
               >
-                <img src={img} alt="screenshot" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs gap-1 font-mono">
+                <img src={img} alt="screenshot" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs gap-1 font-mono">
                   <Eye className="w-4 h-4" />
                   <span>View Preview</span>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
-        </div>
+        </RevealSection>
       )}
-
-      {/* Overview */}
-      <div className="border border-white/10 bg-[#121826]/70 backdrop-blur-xl p-6 sm:p-8 rounded-2xl space-y-3">
-        <h2 className="text-lg font-bold text-white">Project Overview</h2>
-        <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-          {project.overview || project.tagline}
-        </p>
-      </div>
 
       {/* Specifications & Documentation with Markdown & Math Renderer */}
       {project.detailedDocs && (
-        <div className="border border-white/10 bg-[#121826]/70 backdrop-blur-xl p-6 sm:p-8 rounded-2xl space-y-4">
+        <RevealSection className="catalog-section border border-white/10 bg-[#121826]/70 backdrop-blur-xl p-6 sm:p-8 rounded-2xl space-y-4">
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <FileText className="w-5 h-5 text-blue-400" />
-            <span>Specifications & Documentation</span>
+            <span>Specifications &amp; Documentation</span>
           </h2>
-          <div className="p-5 sm:p-7 rounded-2xl bg-[#090D16]/90 border border-white/10 shadow-inner">
-            <MarkdownRenderer content={project.detailedDocs} />
-          </div>
-        </div>
+          <DocumentationExplorer content={project.detailedDocs} />
+        </RevealSection>
       )}
 
       {/* Attachments */}
-      <div className="border border-white/10 bg-[#121826]/70 backdrop-blur-xl p-6 sm:p-8 rounded-2xl space-y-4">
-        <div className="flex items-center justify-between">
+      <RevealSection className="border border-white/10 bg-[#121826]/70 backdrop-blur-xl p-6 sm:p-8 rounded-2xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-bold text-white">Project Resources & Attachments</h2>
+            <h2 className="text-lg font-bold text-white">Project Resources &amp; Attachments</h2>
             <p className="text-xs text-[#94A3B8]">Download design specs and technical resources</p>
           </div>
           {!isAuthenticated && (
@@ -201,10 +197,11 @@ export default function ProjectDetailPage() {
         {project.attachments && project.attachments.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {project.attachments.map((att, idx) => (
-              <div
+              <button
                 key={idx}
+                type="button"
                 onClick={() => handleDownloadAttachment(att)}
-                className="flex items-center justify-between p-3.5 rounded-xl border border-white/10 bg-[#090D16] hover:border-blue-500/40 cursor-pointer transition-all group"
+                className="flex items-center justify-between p-3.5 rounded-xl border border-white/10 bg-[#090D16] hover:border-blue-500/40 cursor-pointer transition-all group text-left"
               >
                 <div className="flex items-center gap-3 truncate">
                   <FileText className="w-5 h-5 text-blue-400 shrink-0" />
@@ -221,26 +218,46 @@ export default function ProjectDetailPage() {
                     <Lock className="w-4 h-4 text-amber-400" />
                   )}
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         ) : (
           <p className="text-xs text-[#94A3B8]">No attachments uploaded for this project yet.</p>
         )}
-      </div>
+      </RevealSection>
 
       {/* Image Modal */}
-      {selectedImage && (
-        <div 
-          onClick={() => setSelectedImage(null)}
-          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 cursor-pointer"
-        >
-          <div className="max-w-4xl max-h-[90vh] overflow-hidden rounded-2xl border border-white/20">
-            <img src={selectedImage} alt="zoomed preview" className="w-full h-full object-contain" />
-          </div>
-        </div>
-      )}
-
-    </div>
+      <AnimatePresence>
+        {selectedImage && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setSelectedImage(null)}
+            className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 cursor-pointer"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.24, ease: STUDIO_EASE }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-w-4xl max-h-[90vh] overflow-hidden rounded-2xl border border-white/20"
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedImage(null)}
+                aria-label="Close preview"
+                className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-black"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <img src={selectedImage} alt="zoomed preview" className="w-full h-full object-contain" />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </PageFrame>
   );
 }

@@ -5,9 +5,10 @@ import { CheckSquare, Square, Code, Copy, Check } from 'lucide-react';
 
 interface MarkdownRendererProps {
   content: string;
+  showHeadingMarkers?: boolean;
 }
 
-export default function MarkdownRenderer({ content }: MarkdownRendererProps) {
+export default function MarkdownRenderer({ content, showHeadingMarkers = true }: MarkdownRendererProps) {
   if (!content) return null;
 
   // Xử lý thay thế các ký hiệu toán học phổ biến sang Unicode chuẩn
@@ -47,7 +48,7 @@ export default function MarkdownRenderer({ content }: MarkdownRendererProps) {
     const text = parseMathSymbols(rawText);
 
     // Regex tìm inline code `code`, bold **text**, italic *text*, math $math$, link [text](url)
-    const tokens = text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|\$[^$]+\$|\[[^\]]+\]\([^)]+\))/g);
+    const tokens = text.split(/(`[^`]+`|\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|\*[^*]+\*|_[^_]+_|\$[^$]+\$|\[[^\]]+\]\([^)]+\))/g);
 
     return tokens.map((token, idx) => {
       if (!token) return null;
@@ -75,20 +76,34 @@ export default function MarkdownRenderer({ content }: MarkdownRendererProps) {
         return <strong key={idx} className="font-bold text-white tracking-wide">{token.slice(2, -2)}</strong>;
       }
 
+      if (token.startsWith('__') && token.endsWith('__') && token.length > 4) {
+        return <u key={idx} className="underline decoration-blue-300/70 underline-offset-2">{token.slice(2, -2)}</u>;
+      }
+
+      if (token.startsWith('~~') && token.endsWith('~~') && token.length > 4) {
+        return <del key={idx} className="text-slate-400">{token.slice(2, -2)}</del>;
+      }
+
       // Italic: *text*
       if (token.startsWith('*') && token.endsWith('*') && token.length > 2) {
+        return <em key={idx} className="italic text-slate-200">{token.slice(1, -1)}</em>;
+      }
+      if (token.startsWith('_') && token.endsWith('_') && token.length > 2) {
         return <em key={idx} className="italic text-slate-200">{token.slice(1, -1)}</em>;
       }
 
       // Link: [text](url)
       const linkMatch = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
       if (linkMatch) {
+        const href = linkMatch[2].trim();
+        const safeHref = /^(https?:\/\/|mailto:)/i.test(href) || (href.startsWith('/') && !href.startsWith('//')) || href.startsWith('#');
+        if (!safeHref) return <span key={idx}>{linkMatch[1]}</span>;
         return (
           <a
             key={idx}
-            href={linkMatch[2]}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={href}
+            target={/^https?:\/\//i.test(href) ? '_blank' : undefined}
+            rel={/^https?:\/\//i.test(href) ? 'noopener noreferrer' : undefined}
             className="text-blue-400 hover:text-blue-300 underline font-semibold transition-colors"
           >
             {linkMatch[1]}
@@ -148,7 +163,7 @@ export default function MarkdownRenderer({ content }: MarkdownRendererProps) {
     }
 
     // Math Block: $$ ... $$
-    if (trimmed.startsWith('') && trimmed.endsWith('') && trimmed.length > 3) {
+    if (trimmed.startsWith('$$') && trimmed.endsWith('$$') && trimmed.length > 3) {
       const mathFormula = parseMathSymbols(trimmed.slice(2, -2).trim());
       elements.push(
         <div key={`mathblock-${i}`} className="my-3 p-3.5 rounded-2xl bg-indigo-950/20 border border-indigo-500/30 text-center font-mono text-sm sm:text-base text-indigo-300 font-semibold shadow-[0_0_15px_-3px_rgba(99,102,241,0.2)]">
@@ -162,7 +177,7 @@ export default function MarkdownRenderer({ content }: MarkdownRendererProps) {
     if (line.startsWith('# ')) {
       elements.push(
         <h1 key={`h1-${i}`} className="text-xl sm:text-2xl font-black text-white mt-6 mb-2 tracking-tight border-b border-white/10 pb-2 flex items-center gap-2">
-          <span className="text-blue-500 font-mono">#</span>
+          {showHeadingMarkers && <span className="text-blue-500 font-mono">#</span>}
           <span>{renderInlineFormatted(line.slice(2))}</span>
         </h1>
       );
@@ -173,7 +188,7 @@ export default function MarkdownRenderer({ content }: MarkdownRendererProps) {
     if (line.startsWith('## ')) {
       elements.push(
         <h2 key={`h2-${i}`} className="text-lg sm:text-xl font-extrabold text-white mt-5 mb-2 tracking-tight text-blue-300 flex items-center gap-2">
-          <span className="text-indigo-400 font-mono text-base">##</span>
+          {showHeadingMarkers && <span className="text-indigo-400 font-mono text-base">##</span>}
           <span>{renderInlineFormatted(line.slice(3))}</span>
         </h2>
       );
@@ -184,7 +199,7 @@ export default function MarkdownRenderer({ content }: MarkdownRendererProps) {
     if (line.startsWith('### ')) {
       elements.push(
         <h3 key={`h3-${i}`} className="text-base sm:text-lg font-bold text-slate-100 mt-4 mb-1.5 flex items-center gap-1.5">
-          <span className="text-cyan-400 font-mono text-xs">###</span>
+          {showHeadingMarkers && <span className="text-cyan-400 font-mono text-xs">###</span>}
           <span>{renderInlineFormatted(line.slice(4))}</span>
         </h3>
       );
@@ -202,7 +217,7 @@ export default function MarkdownRenderer({ content }: MarkdownRendererProps) {
     }
 
     // Horizontal Rule: --- or ***
-    if (trimmed === '---' || trimmed === '***') {
+    if (trimmed === '---' || trimmed === '***' || trimmed === '___') {
       elements.push(<hr key={`hr-${i}`} className="my-5 border-white/[0.08]" />);
       continue;
     }
@@ -247,11 +262,30 @@ export default function MarkdownRenderer({ content }: MarkdownRendererProps) {
       continue;
     }
 
+    const orderedItem = trimmed.match(/^(\d{1,3})\.\s+(.+)$/);
+    if (orderedItem) {
+      elements.push(
+        <div key={`ordered-${i}`} className="flex items-start gap-2.5 py-0.5 pl-2 text-xs leading-relaxed text-slate-200 sm:text-sm">
+          <span className="min-w-5 font-mono text-blue-300">{orderedItem[1]}.</span>
+          <span className="flex-1">{renderInlineFormatted(orderedItem[2])}</span>
+        </div>
+      );
+      continue;
+    }
+
     // Paragraph thông thường
     elements.push(
       <p key={`p-${i}`} className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed my-1.5">
         {renderInlineFormatted(line)}
       </p>
+    );
+  }
+
+  if (inCodeBlock) {
+    elements.push(
+      <pre key="codeblock-unclosed" className="my-4 overflow-x-auto rounded-2xl border border-white/10 bg-[#090D16] p-4 text-xs leading-relaxed text-slate-200 shadow-2xl">
+        <code className="font-mono">{codeBlockContent.join('\n')}</code>
+      </pre>
     );
   }
 

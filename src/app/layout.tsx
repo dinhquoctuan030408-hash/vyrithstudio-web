@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from 'next';
 import '@/styles/globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
 import FloatingFeedbackButton from '@/components/FloatingFeedbackButton';
+import { MotionRoot } from '@/components/MotionPrimitives';
 
 export const metadata: Metadata = {
   title: {
@@ -11,9 +13,9 @@ export const metadata: Metadata = {
   },
   description: 'Independent R&D hub engineering high-performance software, C++ engines, and virtual worlds.',
   icons: {
-    icon: '/icons/channel.png',
-    shortcut: '/icons/channel.png',
-    apple: '/icons/channel.png',
+    icon: '/icons/logo.png',
+    shortcut: '/icons/logo.png',
+    apple: '/icons/logo.png',
   },
 };
 
@@ -29,17 +31,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark scroll-smooth">
+    <html lang="en" className="scroll-smooth" data-scroll-behavior="smooth" data-theme="light">
       <body className="bg-[#090D16] min-h-screen text-slate-100 relative selection:bg-blue-600 selection:text-white antialiased overflow-x-hidden">
-        <div className="fixed top-[-10vw] left-[15vw] w-[45vw] h-[45vw] max-w-[600px] max-h-[600px] bg-[#4F46E5]/15 blur-[120px] pointer-events-none rounded-full" />
-        <div className="fixed bottom-[-10vw] right-[10vw] w-[50vw] h-[50vw] max-w-[700px] max-h-[700px] bg-[#3B82F6]/10 blur-[140px] pointer-events-none rounded-full" />
+        <div aria-hidden="true" className="fixed top-[-10vw] left-[15vw] w-[45vw] h-[45vw] max-w-[600px] max-h-[600px] bg-[#4F46E5]/15 blur-[120px] pointer-events-none rounded-full" />
+        <div aria-hidden="true" className="fixed bottom-[-10vw] right-[10vw] w-[50vw] h-[50vw] max-w-[700px] max-h-[700px] bg-[#3B82F6]/10 blur-[140px] pointer-events-none rounded-full" />
 
         <AuthProvider>
-          <Navbar />
-          <main className="relative z-10 w-full min-h-[calc(100vh-5rem)] flex flex-col justify-between">
-            {children}
-          </main>
-          <FloatingFeedbackButton />
+          <MotionRoot>
+            <Navbar />
+            <main className="relative z-10 w-full min-h-[calc(100vh-5rem)] flex flex-col justify-between">
+              {children}
+            </main>
+            <Footer />
+            <FloatingFeedbackButton />
+          </MotionRoot>
         </AuthProvider>
       </body>
     </html>
