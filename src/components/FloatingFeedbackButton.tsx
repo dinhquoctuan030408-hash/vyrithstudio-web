@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
 import { getFeedbackThreads, sendUserFeedback } from '@/data/projectManager';
@@ -11,7 +11,11 @@ import { STUDIO_EASE } from '@/components/MotionPrimitives';
 
 export default function FloatingFeedbackButton() {
   const { user, isAuthenticated } = useAuth();
+  const pathname = usePathname();
   const router = useRouter();
+  const isReferencePage = pathname === '/profile'
+    || pathname.startsWith('/profile/')
+    || /^\/(app|project)\/[^/]+$/.test(pathname);
 
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<FeedbackMessage[]>([]);
@@ -72,6 +76,8 @@ export default function FloatingFeedbackButton() {
     setIsOpen(false);
     router.push('/login?redirect=/dashboard');
   };
+
+  if (isReferencePage) return null;
 
   return (
     <div className="feedback-widget fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-50 flex flex-col items-end sm:bottom-5 sm:right-5">

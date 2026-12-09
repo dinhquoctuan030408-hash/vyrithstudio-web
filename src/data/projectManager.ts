@@ -1,4 +1,4 @@
-import { AboutUsContent, DashboardContent, DEFAULT_ABOUT_US_CONTENT, DEFAULT_DASHBOARD_CONTENT, STUDIO_CONFIG, UpcomingProject, AppItem, FeedbackThread, FeedbackMessage } from './config';
+import { AboutUsContent, DashboardContent, DEFAULT_ABOUT_US_CONTENT, DEFAULT_DASHBOARD_CONTENT, STUDIO_CONFIG, UpcomingProject, AppItem, FeedbackThread, FeedbackMessage, isAccessibleByLink } from './config';
 
 const PROJECTS_STORAGE_KEY = 'vyrith_custom_projects_v2';
 const APPS_STORAGE_KEY = 'vyrith_custom_apps_v2';
@@ -48,12 +48,9 @@ export const getLiveProjectById = (id: string): UpcomingProject | undefined => {
 };
 
 export const fetchProjectById = async (id: string): Promise<UpcomingProject | undefined> => {
-  const localMatch = getLiveProjectById(id);
-  if (localMatch && (localMatch.overview || localMatch.detailedDocs)) {
-    return localMatch;
-  }
   const cloudData = await fetchAndSyncCloudData();
-  return cloudData.projects.find(p => p.id === id) || localMatch;
+  const cloudMatch = cloudData.projects.find(p => p.id === id);
+  return cloudMatch && isAccessibleByLink(cloudMatch) ? cloudMatch : undefined;
 };
 
 export const saveLiveProjects = async (

@@ -179,11 +179,11 @@ export default function ForumComposer({ onCreated }: { onCreated: (post: ForumPo
     }
   };
 
-  if (isAuthLoading) return <div className="h-16 animate-pulse rounded-2xl border border-white/10 bg-[#121826]/70" aria-label="Loading sign-in status" />;
+  if (isAuthLoading) return <div className="studio-forum-composer h-16 animate-pulse rounded-2xl border border-white/10 bg-[#121826]/70" aria-label="Loading sign-in status" />;
 
   if (!isAuthenticated) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#121826]/75 px-4 py-3">
+      <div className="studio-forum-composer flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#121826]/75 px-4 py-3">
         <div><h2 className="text-sm font-semibold text-white">Join the conversation</h2><p className="mt-0.5 text-xs text-slate-400">Sign in to create posts, comment, and react.</p></div>
         <Link href="/login?redirect=%2Fforum" className="inline-flex min-h-9 items-center justify-center rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-500">Sign in</Link>
       </div>
@@ -192,7 +192,7 @@ export default function ForumComposer({ onCreated }: { onCreated: (post: ForumPo
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#121826]/75 p-3.5 sm:px-4">
+      <div className="studio-forum-composer flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#121826]/75 p-3.5 sm:px-4">
         <button type="button" onClick={openComposer} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl border border-white/[0.08] bg-[#090D16]/55 px-3 text-left text-sm text-slate-400 transition-colors hover:border-blue-400/25 hover:bg-white/[0.04] hover:text-slate-200">
           <img src={user?.avatar || '/icons/avatar-founder.jpg'} alt="" className="h-8 w-8 shrink-0 rounded-xl border border-white/10 object-cover" />
           <span className="truncate">Share something with the community...</span>

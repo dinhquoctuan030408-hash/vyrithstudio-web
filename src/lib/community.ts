@@ -25,6 +25,7 @@ export interface CommunityUser {
 }
 
 let directoryInitialization: Promise<void> | null = null;
+let warnedReadOnlyDirectoryFallback = false;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -97,7 +98,16 @@ export async function findCommunityAccount(uid: string): Promise<{ email: string
 
 export async function findCommunityUsers(query: string, limit = 20): Promise<CommunityUser[]> {
   if (!redis) return [];
-  await ensureDirectory();
+  try {
+    await ensureDirectory();
+  } catch (error) {
+    const isPermissionError = error instanceof Error && /NOPERM|no permissions/i.test(error.message);
+    if (!isPermissionError) throw error;
+    if (!warnedReadOnlyDirectoryFallback) {
+      console.error('Redis denies community-index writes; search will use only the existing user directory.');
+      warnedReadOnlyDirectoryFallback = true;
+    }
+  }
   const emails = await redis.smembers<string[]>(DB_KEYS.communityDirectory);
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const users: CommunityUser[] = [];

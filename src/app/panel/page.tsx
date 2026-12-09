@@ -19,6 +19,7 @@ import {
 import StudioIcon from '@/components/StudioIcon';
 import StatusBadge from '@/components/StatusBadge';
 import DocumentationExplorer from '@/components/DocumentationExplorer';
+import VisibilityField from '@/components/VisibilityField';
 import DataSyncHUD, { SyncStatusState } from '@/components/DataSyncHUD';
 import ForumModerationPanel from '@/components/ForumModerationPanel';
 import { 
@@ -196,6 +197,7 @@ export default function FounderPanelPage() {
     setTechStackInput('Luau');
     setEditingProj({
       id: 'proj-' + Date.now().toString(36),
+      visibility: 'everyone',
       name: '',
       tagline: 'Roblox Experience',
       status: 'In Development',
@@ -218,6 +220,7 @@ export default function FounderPanelPage() {
     setTechStackInput(proj.techStack?.join(', ') || 'Luau');
     setEditingProj({
       ...proj,
+      visibility: proj.visibility || 'everyone',
       tags: proj.tags || [],
       techStack: proj.techStack || ['Luau'],
       galleryImages: proj.galleryImages || [],
@@ -338,6 +341,7 @@ export default function FounderPanelPage() {
 
     const finalProject: UpcomingProject = {
       ...editingProj,
+      visibility: editingProj.visibility || 'everyone',
       id: targetId,
       name: editingProj.name.trim() || 'Untitled Project',
       tagline: editingProj.tagline.trim() || 'Studio Experience',
@@ -437,6 +441,7 @@ export default function FounderPanelPage() {
     setIsCreatingApp(true);
     setEditingApp({
       id: 'app-' + Date.now().toString(36),
+      visibility: 'everyone',
       name: '',
       category: 'Software Tool',
       rating: 5.0,
@@ -541,7 +546,7 @@ export default function FounderPanelPage() {
     if (isCreatingApp) {
       updated = [...apps, editingApp];
     } else {
-      updated = apps.map(a => a.id === editingApp.id ? { ...editingApp, detailedDocs: editingApp.detailedDocs || '' } : a);
+      updated = apps.map(a => a.id === editingApp.id ? { ...editingApp, visibility: editingApp.visibility || 'everyone', detailedDocs: editingApp.detailedDocs || '' } : a);
     }
 
     const saved = await saveLiveApps(updated, (stage: string, percent: number) => {
@@ -720,29 +725,109 @@ export default function FounderPanelPage() {
       <DataSyncHUD status={syncStatus} />
 
       {/* Top Header */}
-      <div className="panel-header panel-surface flex flex-col sm:flex-row sm:items-center justify-between gap-5 rounded-[2rem] border border-white/10 bg-[#121826]/80 p-5 sm:p-8">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-300 text-xs font-mono uppercase mb-2">
-            <LayoutDashboard className="w-3.5 h-3.5" />
-            <span>Terminal Studio</span>
+      <header className="panel-header panel-surface rounded-[2rem] p-5 sm:p-8 space-y-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[var(--line-subtle)] bg-[var(--surface-inset)] text-[var(--text-muted)] text-xs font-medium mb-3">
+              <span className="h-2 w-2 rounded-full bg-[var(--theme-accent)]" />
+              <span>{user?.role === 'ADMIN' ? 'Studio Administration' : 'Founder Workspace'}</span>
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)]">
+              {user?.role === 'ADMIN' ? 'Admin Control Panel' : 'Founder Control Panel'}
+            </h1>
+            <p className="text-sm text-[var(--text-muted)] mt-1.5 max-w-2xl">
+              Manage your studio presence, published apps &amp; projects, community moderation, and user feedback in one unified workspace.
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-white">
-            {user?.role === 'ADMIN' ? 'Studio Administration Panel' : 'Founder Control Panel'}
-          </h1>
-          <p className="text-xs sm:text-sm text-[#94A3B8] mt-1">
-            Manage your studio presence, published content, community, and feedback from one place.
-          </p>
-          <button type="button" onClick={() => setCommandOpen(true)} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 bg-[#090D16]/50 px-3.5 text-xs font-semibold text-slate-300 transition-colors hover:border-blue-400/25 hover:text-white"><Search className="h-3.5 w-3.5 text-blue-300" /> Quick find <kbd className="ml-2 rounded-md border border-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">Ctrl K</kbd></button>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              className="panel-btn"
+            >
+              <Search className="h-4 w-4 text-[var(--theme-accent)]" />
+              <span>Quick find</span>
+              <kbd className="ml-1 rounded-full border border-[var(--line-subtle)] bg-[var(--surface-inset)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">Ctrl K</kbd>
+            </button>
+            <button
+              type="button"
+              onClick={() => router.push('/dashboard')}
+              className="panel-btn"
+            >
+              <Eye className="h-4 w-4" />
+              <span>View live site</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Quick Overview Metrics */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <button
+            type="button"
+            onClick={() => switchPanelTab('projects')}
+            className={`panel-inset flex items-center justify-between p-4 text-left transition-all hover:border-[var(--theme-accent)] ${activeTab === 'projects' ? 'ring-2 ring-[var(--theme-accent)]/25' : ''}`}
+          >
+            <div>
+              <span className="block text-xs font-medium text-[var(--text-muted)]">Projects</span>
+              <strong className="mt-0.5 block text-2xl font-bold text-[var(--text-primary)]">{projects.length}</strong>
+            </div>
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--surface-raised)] border border-[var(--line-subtle)] text-[var(--theme-accent)]">
+              <Layers className="h-4 w-4" />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => switchPanelTab('apps')}
+            className={`panel-inset flex items-center justify-between p-4 text-left transition-all hover:border-[var(--theme-accent)] ${activeTab === 'apps' ? 'ring-2 ring-[var(--theme-accent)]/25' : ''}`}
+          >
+            <div>
+              <span className="block text-xs font-medium text-[var(--text-muted)]">App Store</span>
+              <strong className="mt-0.5 block text-2xl font-bold text-[var(--text-primary)]">{apps.length}</strong>
+            </div>
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--surface-raised)] border border-[var(--line-subtle)] text-[var(--theme-accent)]">
+              <Cpu className="h-4 w-4" />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => switchPanelTab('forum')}
+            className={`panel-inset flex items-center justify-between p-4 text-left transition-all hover:border-[var(--theme-accent)] ${activeTab === 'forum' ? 'ring-2 ring-[var(--theme-accent)]/25' : ''}`}
+          >
+            <div>
+              <span className="block text-xs font-medium text-[var(--text-muted)]">Forum Safety</span>
+              <strong className="mt-0.5 block text-sm font-semibold text-[var(--text-primary)]">Moderation Queue</strong>
+            </div>
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--surface-raised)] border border-[var(--line-subtle)] text-[var(--theme-accent)]">
+              <ShieldCheck className="h-4 w-4" />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => switchPanelTab('feedback')}
+            className={`panel-inset flex items-center justify-between p-4 text-left transition-all hover:border-[var(--theme-accent)] ${activeTab === 'feedback' ? 'ring-2 ring-[var(--theme-accent)]/25' : ''}`}
+          >
+            <div>
+              <span className="block text-xs font-medium text-[var(--text-muted)]">Feedback Inbox</span>
+              <strong className="mt-0.5 block text-2xl font-bold text-[var(--text-primary)]">
+                {needsReplyCount > 0 ? `${needsReplyCount} pending` : threads.length}
+              </strong>
+            </div>
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--surface-raised)] border border-[var(--line-subtle)] text-[var(--theme-accent)]">
+              <MessageSquare className="h-4 w-4" />
+            </span>
+          </button>
         </div>
 
         {/* Navigation Tabs */}
-        <nav aria-label="Panel sections" className="grid w-full grid-cols-2 gap-1.5 rounded-2xl border border-white/10 bg-[#090D16]/50 p-1.5 sm:w-auto sm:grid-cols-3 xl:grid-cols-6">
+        <nav aria-label="Panel sections" className="grid w-full grid-cols-2 gap-1.5 rounded-2xl sm:rounded-full p-1.5 sm:grid-cols-3 xl:grid-cols-6">
           <button
             aria-current={activeTab === 'dashboard' ? 'page' : undefined}
             onClick={() => switchPanelTab('dashboard')}
-            className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all ${
-              activeTab === 'dashboard' ? 'bg-blue-600 text-white shadow-glow' : 'text-[#94A3B8] hover:bg-white/5 hover:text-white'
-            }`}
+            className="flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold transition-all"
           >
             <LayoutDashboard className="h-3.5 w-3.5" />
             <span>Dashboard</span>
@@ -750,29 +835,23 @@ export default function FounderPanelPage() {
           <button
             aria-current={activeTab === 'projects' ? 'page' : undefined}
             onClick={() => switchPanelTab('projects')}
-            className={`flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all ${
-              activeTab === 'projects' ? 'bg-blue-600 text-white shadow-glow' : 'text-[#94A3B8] hover:text-white'
-            }`}
+            className="flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold transition-all"
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>Project <span className="ml-1 opacity-70">({projects.length})</span></span>
+            <span>Projects <span className="opacity-70">({projects.length})</span></span>
           </button>
           <button
             aria-current={activeTab === 'apps' ? 'page' : undefined}
             onClick={() => switchPanelTab('apps')}
-            className={`flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all ${
-              activeTab === 'apps' ? 'bg-blue-600 text-white shadow-glow' : 'text-[#94A3B8] hover:text-white'
-            }`}
+            className="flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold transition-all"
           >
             <Cpu className="w-3.5 h-3.5" />
-            <span>AppStore <span className="ml-1 opacity-70">({apps.length})</span></span>
+            <span>App Store <span className="opacity-70">({apps.length})</span></span>
           </button>
           <button
             aria-current={activeTab === 'forum' ? 'page' : undefined}
             onClick={() => switchPanelTab('forum')}
-            className={`flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all ${
-              activeTab === 'forum' ? 'bg-blue-600 text-white shadow-glow' : 'text-[#94A3B8] hover:text-white'
-            }`}
+            className="flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold transition-all"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>Forum</span>
@@ -780,25 +859,21 @@ export default function FounderPanelPage() {
           <button
             aria-current={activeTab === 'feedback' ? 'page' : undefined}
             onClick={() => switchPanelTab('feedback')}
-            className={`flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all ${
-              activeTab === 'feedback' ? 'bg-blue-600 text-white shadow-glow' : 'text-[#94A3B8] hover:text-white'
-            }`}
+            className="flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold transition-all"
           >
             <MessageSquare className="w-3.5 h-3.5" />
-            <span>Feedback {needsReplyCount > 0 ? `(${needsReplyCount} to reply)` : `(${threads.length})`}</span>
+            <span>Feedback {needsReplyCount > 0 ? `(${needsReplyCount})` : `(${threads.length})`}</span>
           </button>
           <button
             aria-current={activeTab === 'about' ? 'page' : undefined}
             onClick={() => switchPanelTab('about')}
-            className={`flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all ${
-              activeTab === 'about' ? 'bg-blue-600 text-white shadow-glow' : 'text-[#94A3B8] hover:text-white'
-            }`}
+            className="flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold transition-all"
           >
             <Info className="w-3.5 h-3.5" />
             <span>About Us</span>
           </button>
         </nav>
-      </div>
+      </header>
 
       {commandOpen && <div className="fixed inset-0 z-[120] flex items-start justify-center bg-black/65 p-4 pt-[12vh] backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setCommandOpen(false); }}>
         <section role="dialog" aria-modal="true" aria-labelledby="panel-command-title" className="w-full max-w-2xl overflow-hidden rounded-3xl border border-white/10 bg-[#111827] shadow-2xl shadow-black/40">
@@ -1043,7 +1118,7 @@ export default function FounderPanelPage() {
                   {proj.tags && proj.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1">
                       {proj.tags.map(t => (
-                        <span key={t} className="px-2 py-0.5 rounded-md bg-[#182234] border border-white/10 text-[10px] font-mono text-blue-300">
+                        <span key={t} className="studio-catalog-tag px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold">
                           {t}
                         </span>
                       ))}
@@ -1152,7 +1227,7 @@ export default function FounderPanelPage() {
                     {app.tags && app.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1">
                         {app.tags.map(t => (
-                          <span key={t} className="px-2 py-0.5 rounded-md bg-[#182234] border border-white/10 text-[10px] font-mono text-blue-300">
+                          <span key={t} className="studio-catalog-tag px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold">
                             {t}
                           </span>
                         ))}
@@ -1551,6 +1626,11 @@ export default function FounderPanelPage() {
                           className="w-full mt-2 accent-blue-500 cursor-pointer"
                         />
                       </div>
+                      <VisibilityField
+                        value={editingProj.visibility}
+                        onChange={(visibility) => setEditingProj({ ...editingProj, visibility })}
+                        className="w-full px-4 py-2.5 rounded-xl bg-[#090D16] border border-white/10 text-xs text-white focus:outline-none focus:border-blue-500 font-mono"
+                      />
                     </div>
 
                     <div>
@@ -1828,6 +1908,11 @@ export default function FounderPanelPage() {
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-white/10 text-xs text-white focus:outline-none focus:border-blue-500"
                   />
                 </div>
+                <VisibilityField
+                  value={editingApp.visibility}
+                  onChange={(visibility) => setEditingApp({ ...editingApp, visibility })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-white/10 text-xs text-white focus:outline-none focus:border-blue-500"
+                />
               </div>
 
               {/* Download Toggle */}

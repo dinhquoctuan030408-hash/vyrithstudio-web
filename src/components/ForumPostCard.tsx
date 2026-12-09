@@ -337,7 +337,7 @@ export default function ForumPostCard({ initialPost, onPostUpdate, onPostDelete,
   };
 
   return (
-    <article id={`forum-post-${post.id}`} className="overflow-hidden rounded-3xl border border-white/10 bg-[#111827]/90 shadow-xl shadow-black/10">
+    <article id={`forum-post-${post.id}`} className="studio-forum-post overflow-hidden rounded-3xl border border-white/10 bg-[#111827]/90 shadow-xl shadow-black/10">
       <div className="flex items-start gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
         <Link href={`/profile/${encodeURIComponent(post.authorUid)}`} className="shrink-0"><img src={post.authorAvatar} alt="" loading="lazy" decoding="async" className="h-11 w-11 rounded-2xl border border-white/10 object-cover" /></Link>
         <div className="min-w-0 flex-1">

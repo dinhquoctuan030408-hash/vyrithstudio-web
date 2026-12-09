@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import '@/styles/globals.css';
+import '@/styles/reference-pages.css';
 import { AuthProvider } from '@/context/AuthContext';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -32,14 +33,14 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="scroll-smooth" data-scroll-behavior="smooth" data-theme="light">
-      <body className="bg-[#090D16] min-h-screen text-slate-100 relative selection:bg-blue-600 selection:text-white antialiased overflow-x-hidden">
-        <div aria-hidden="true" className="fixed top-[-10vw] left-[15vw] w-[45vw] h-[45vw] max-w-[600px] max-h-[600px] bg-[#4F46E5]/15 blur-[120px] pointer-events-none rounded-full" />
-        <div aria-hidden="true" className="fixed bottom-[-10vw] right-[10vw] w-[50vw] h-[50vw] max-w-[700px] max-h-[700px] bg-[#3B82F6]/10 blur-[140px] pointer-events-none rounded-full" />
+      <body className="min-h-screen relative selection:bg-blue-600 selection:text-white antialiased overflow-x-hidden">
+        <div aria-hidden="true" className="fixed top-[-10vw] left-[15vw] w-[45vw] h-[45vw] max-w-[600px] max-h-[600px] bg-blue-500/[0.06] blur-[120px] pointer-events-none rounded-full" />
+        <div aria-hidden="true" className="fixed bottom-[-10vw] right-[10vw] w-[50vw] h-[50vw] max-w-[700px] max-h-[700px] bg-blue-500/[0.05] blur-[140px] pointer-events-none rounded-full" />
 
         <AuthProvider>
           <MotionRoot>
             <Navbar />
-            <main className="relative z-10 w-full min-h-[calc(100vh-5rem)] flex flex-col justify-between">
+            <main className="relative z-10 flex min-h-[calc(100vh-5rem)] w-full flex-col justify-between">
               {children}
             </main>
             <Footer />

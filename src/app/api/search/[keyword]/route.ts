@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { STUDIO_CONFIG, type AppItem, type UpcomingProject } from '@/data/config';
+import { isVisibleInCatalog, STUDIO_CONFIG, type AppItem, type UpcomingProject } from '@/data/config';
 import { DB_KEYS, redis } from '@/lib/db';
 import { findCommunityUsers } from '@/lib/community';
 import { getSessionUser } from '@/lib/authSession';
@@ -25,7 +25,12 @@ export async function GET(
     }
     const address = getClientAddress(_request);
     if (address) {
-      const limit = await checkRateLimit(createRateLimitKey('community-search:address', address), 60, 60);
+      const limit = await checkRateLimit(
+        createRateLimitKey('community-search:address', address),
+        60,
+        60,
+        { allowProcessLocalFallback: true },
+      );
       if (!limit.allowed) {
         return NextResponse.json(
           { success: false, error: `Too many searches. Try again in ${limit.retryAfter} seconds.` },
@@ -43,10 +48,14 @@ export async function GET(
       searchCommunityShowcaseProjects(query, 10),
     ]);
     const apps = (cloudApps || STUDIO_CONFIG.activeApps)
+      .filter(isVisibleInCatalog)
       .filter((app) => matches(query, [app.name, app.category, app.description, ...(app.tags || [])]))
       .slice(0, 20)
-      .map(({ id, name, category, description, icon, version }) => ({ id, name, category, description, icon, version }));
+      .map(({ id, name, category, description, icon, version, status, downloadUrl, downloadEnabled, detailedDocs, tags }) => ({
+        id, name, category, description, icon, version, status, downloadUrl, downloadEnabled, detailedDocs, tags,
+      }));
     const projects = (cloudProjects || STUDIO_CONFIG.upcomingProjects)
+      .filter(isVisibleInCatalog)
       .filter((project) => matches(query, [
         project.name,
         project.tagline,
@@ -55,7 +64,9 @@ export async function GET(
         ...(project.tags || []),
       ]))
       .slice(0, 20)
-      .map(({ id, name, tagline, overview, icon, status }) => ({ id, name, tagline, overview, icon, status }));
+      .map(({ id, name, tagline, overview, icon, status, progress, projectUrl, galleryImages, techStack, tags }) => ({
+        id, name, tagline, overview, icon, status, progress, projectUrl, galleryImages, techStack, tags,
+      }));
 
     return NextResponse.json({
       success: true,
@@ -66,14 +77,18 @@ export async function GET(
       showcaseProjects: showcaseProjects.map(({ id, ownerUid, ownerName, name, tagline, description, websiteUrl, coverImageUrl, tags }) => ({
         id, ownerUid, ownerName, name, tagline, description, websiteUrl, coverImageUrl, tags,
       })),
-      forum: forum.map(({ id, title, body, tags, authorUid, authorName, createdAt, likeCount, commentCount, showcaseProject }) => ({
+      forum: forum.map(({ id, title, body, images, tags, authorUid, authorName, authorAvatar, status, createdAt, pinned, likeCount, commentCount, showcaseProject }) => ({
         id,
         title,
         body,
+        images,
         tags,
         authorUid,
         authorName,
+        authorAvatar,
+        status,
         createdAt,
+        pinned,
         likeCount,
         commentCount,
         showcaseProject,

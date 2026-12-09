@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
-import { STUDIO_CONFIG } from '@/data/config';
+import { isVisibleInCatalog, STUDIO_CONFIG } from '@/data/config';
 import { getLiveProjects, getLiveApps } from '@/data/projectManager';
 import { STUDIO_EASE } from '@/components/MotionPrimitives';
-import { Search, ChevronDown, LogOut, User as UserIcon, Menu, X, Shield, Cpu, Sparkles, LayoutDashboard, Sun, Moon, ArrowRight, LogIn, UserPlus, House, Store, FolderKanban, Info, Bell, Heart, UserRoundPlus, MessageSquareText } from 'lucide-react';
+import { Search, ChevronDown, LogOut, User as UserIcon, Menu, X, Shield, Cpu, Sparkles, LayoutDashboard, Sun, Bell, Heart, UserRoundPlus, MessageSquareText } from 'lucide-react';
 
 interface ProfileNotification {
   id: string;
@@ -39,23 +39,23 @@ export default function Navbar() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchPeople, setSearchPeople] = useState<SearchPerson[]>([]);
   const [searchForumPosts, setSearchForumPosts] = useState<SearchForumPost[]>([]);
   const [remoteSearchLoading, setRemoteSearchLoading] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const mobileSearchRef = useRef<HTMLDivElement>(null);
 
   const navLinks = [
-    { name: 'Dashboard', href: '/dashboard', icon: House },
-    { name: 'Forum', href: '/forum', icon: MessageSquareText },
-    { name: 'App Store', href: '/appstore', icon: Store },
-    { name: 'Projects', href: '/project', icon: FolderKanban },
-    { name: 'About Us', href: '/aboutus', icon: Info },
+    { name: 'Dashboard', href: '/dashboard' },
+    { name: 'Forum', href: '/forum' },
+    { name: 'App Store', href: '/appstore' },
+    { name: 'Projects', href: '/project' },
+    { name: 'About Us', href: '/aboutus' },
   ];
 
-  const liveProjects = getLiveProjects();
-  const liveApps = getLiveApps();
+  const liveProjects = getLiveProjects().filter(isVisibleInCatalog);
+  const liveApps = getLiveApps().filter(isVisibleInCatalog);
 
   const filteredApps = searchQuery.trim() === '' ? [] : liveApps.filter(
     app => app.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -85,11 +85,9 @@ export default function Navbar() {
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) {
         return;
       }
-      if (searchInputRef.current && window.innerWidth >= 768) {
-        event.preventDefault();
-        searchInputRef.current.focus();
-        setIsSearchFocused(true);
-      }
+      event.preventDefault();
+      setIsSearchOpen(true);
+      setIsSearchFocused(true);
     };
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
@@ -98,8 +96,9 @@ export default function Navbar() {
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node;
-      if (!searchRef.current?.contains(target) && !mobileSearchRef.current?.contains(target)) {
+      if (!searchRef.current?.contains(target)) {
         setIsSearchFocused(false);
+        setIsSearchOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -107,11 +106,20 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
+    if (isSearchOpen) searchInputRef.current?.focus();
+    else setIsSearchFocused(false);
+  }, [isSearchOpen]);
+
+  useEffect(() => {
     const savedTheme = window.localStorage.getItem('vyrith-theme');
-    if (savedTheme === 'light' || savedTheme === 'dark') {
-      setTheme(savedTheme);
-      document.documentElement.dataset.theme = savedTheme;
-    }
+    const initialTheme: 'light' | 'dark' =
+      savedTheme === 'light' || savedTheme === 'dark'
+        ? savedTheme
+        : window.matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light';
+    setTheme(initialTheme);
+    document.documentElement.dataset.theme = initialTheme;
   }, []);
 
   useEffect(() => {
@@ -150,6 +158,7 @@ export default function Navbar() {
     setIsMobileMenuOpen(false);
     setIsUserMenuOpen(false);
     setIsNotificationsOpen(false);
+    setIsSearchOpen(false);
   }, [pathname]);
 
   useEffect(() => {
@@ -192,6 +201,7 @@ export default function Navbar() {
 
   const handleSearchResultClick = (targetHref: string) => {
     setIsSearchFocused(false);
+    setIsSearchOpen(false);
     setIsMobileMenuOpen(false);
     setSearchQuery('');
     router.push(targetHref);
@@ -201,6 +211,7 @@ export default function Navbar() {
     const keyword = searchQuery.trim();
     if (keyword.length < 2) return;
     setIsSearchFocused(false);
+    setIsSearchOpen(false);
     setIsMobileMenuOpen(false);
     router.push(`/search/${encodeURIComponent(keyword)}`);
   };
@@ -323,95 +334,95 @@ export default function Navbar() {
       initial={{ opacity: 0, y: -12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.42, ease: STUDIO_EASE }}
-      className={`site-navbar sticky top-0 z-50 w-full border-b backdrop-blur-2xl transition-all duration-300 ${
-        isScrolled
-          ? 'border-white/[0.12] bg-[#090D16]/90 shadow-[0_14px_38px_-24px_rgba(15,23,42,0.88)]'
-          : 'border-white/[0.07] bg-[#090D16]/76 shadow-[0_8px_24px_-24px_rgba(15,23,42,0.4)]'
-      }`}
+      className={`site-navbar sticky top-0 z-50 transition-all duration-300 ${isScrolled ? 'is-scrolled' : ''}`}
     >
-      <div className="mx-auto flex h-[4.5rem] w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:h-[5rem] sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[54px] w-full max-w-none items-center justify-between gap-2 px-4">
 
         {/* Logo */}
-        <Link href="/dashboard" className="flex items-center gap-3 shrink-0 group">
-          <motion.div whileHover={{ rotate: -5, scale: 1.06 }} transition={{ type: 'spring', stiffness: 360, damping: 18 }} className="relative flex h-9 w-9 items-center justify-center transition-[filter] group-hover:drop-shadow-[0_0_10px_rgba(56,189,248,0.35)] sm:h-10 sm:w-10">
-            <img src="/icons/logo.png" alt="Vyrith Studio logo" className="h-full w-full object-contain drop-shadow-[0_2px_5px_rgba(0,0,0,0.3)]" />
-          </motion.div>
-          <div className="flex flex-col">
-            <span className="font-black tracking-[0.16em] text-sm text-white transition-colors group-hover:text-blue-400 sm:text-base">
-              VYRITH<span className="text-blue-500">.</span>STUDIO
-            </span>
-            <span className="text-[9px] uppercase tracking-widest text-[#94A3B8] font-mono">vyrithstudio.id.vn</span>
-          </div>
+        <Link href="/dashboard" className="group flex shrink-0 items-center gap-[10px]">
+          <motion.span whileHover={{ rotate: -12, scale: 1.1 }} transition={{ type: 'spring', stiffness: 360, damping: 18 }} className="flex h-[34px] w-[34px] items-center justify-center">
+            <img src="/icons/logo.png" alt="" className="h-full w-full object-contain" />
+          </motion.span>
+          <span className="whitespace-nowrap font-bold text-[0.95rem] leading-none tracking-[-0.02em] text-[var(--text-primary)] transition-colors group-hover:text-blue-500">
+            VYRITH STUDIO
+          </span>
         </Link>
 
-        {/* Search */}
-        <div ref={searchRef} className="relative hidden min-w-0 flex-1 md:block md:max-w-[360px] xl:w-60 xl:flex-none xl:max-w-none">
-          <div className="relative flex items-center">
-            <button type="button" onClick={submitSearch} disabled={searchQuery.trim().length < 2} aria-label="Search all content" className="absolute left-3.5 flex items-center justify-center text-[#94A3B8] transition-colors hover:text-blue-300 disabled:cursor-not-allowed"><Search className="h-3.5 w-3.5" /></button>
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onFocus={() => setIsSearchFocused(true)}
-              placeholder="Search people, apps, projects..."
-              maxLength={100}
-              aria-label="Search apps, projects, and people"
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') {
-                  setIsSearchFocused(false);
-                  event.currentTarget.blur();
-                }
-                handleSearchSubmit(event);
-              }}
-              className="w-full rounded-full border border-white/10 bg-[#121826]/70 py-2 pl-9 pr-10 text-xs text-white placeholder-[#94A3B8]/60 transition-all focus:border-blue-500/60 focus:outline-none focus:ring-2 focus:ring-blue-500/25"
-            />
-            {searchQuery ? (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 text-xs text-[#94A3B8] hover:text-white"
-              >
-                ✕
-              </button>
-            ) : !isSearchFocused ? (
-              <kbd aria-hidden="true" className="pointer-events-none absolute right-2.5 hidden rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-[#94A3B8] sm:inline-block">
-                /
-              </kbd>
-            ) : null}
-          </div>
-
-          <AnimatePresence>
-            {isSearchFocused && searchQuery.trim() !== '' && searchResults}
-          </AnimatePresence>
-        </div>
-
         {/* Navigation Links */}
-        <nav aria-label="Main navigation" className="hidden items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.025] p-1 xl:flex">
+        <nav aria-label="Main navigation" className="hidden items-center gap-0.5 min-[900px]:flex">
           {navLinks.map((link) => {
             const isActive = pathname === link.href || (link.href !== '/dashboard' && pathname?.startsWith(`${link.href}/`));
-            const Icon = link.icon;
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`relative isolate flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors duration-200 xl:px-3.5 xl:text-[11px] ${
-                  isActive
-                    ? 'text-white'
-                    : 'text-[#94A3B8] hover:text-white'
+                className={`relative isolate whitespace-nowrap rounded-full px-3 py-[9px] text-sm font-medium transition-colors duration-200 ${
+                  isActive ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                {isActive && <motion.span layoutId="navbar-active-link" className="absolute inset-0 -z-10 rounded-full border border-blue-400/25 bg-blue-500/15 shadow-[0_4px_16px_-10px_rgba(59,130,246,0.8)]" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
-                <Icon className={`h-3.5 w-3.5 transition-colors ${isActive ? 'text-blue-300' : 'text-[#94A3B8]'}`} />
+                {isActive && <motion.span layoutId="navbar-active-link" className="absolute inset-0 -z-10 rounded-full bg-[var(--surface-inset)]" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
                 {link.name}
               </Link>
             );
           })}
         </nav>
 
-        {/* Right Auth Section */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        {/* Actions */}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div ref={searchRef} className="relative">
+            <button
+              type="button"
+              onClick={() => { setIsMobileMenuOpen(false); setIsSearchOpen((open) => !open); }}
+              aria-label={isSearchOpen ? 'Close search' : 'Open search'}
+              aria-expanded={isSearchOpen}
+              className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[var(--surface-inset)] text-[var(--text-primary)] transition-colors hover:text-blue-500"
+            >
+              {isSearchOpen ? <X className="h-[17px] w-[17px]" /> : <Search className="h-[17px] w-[17px]" />}
+            </button>
+            <AnimatePresence initial={false}>
+              {isSearchOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                  transition={{ duration: 0.18, ease: STUDIO_EASE }}
+                  className="absolute right-0 top-[calc(100%+12px)] z-[70] w-[min(24rem,calc(100vw-2rem))] rounded-[26px] border border-[var(--line-subtle)] bg-[var(--surface-raised)] p-3 shadow-2xl backdrop-blur-2xl"
+                >
+                  <div className="relative flex items-center">
+                    <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-[var(--text-muted)]" />
+                    <input
+                      ref={searchInputRef}
+                      type="search"
+                      value={searchQuery}
+                      onChange={(event) => setSearchQuery(event.target.value)}
+                      onFocus={() => setIsSearchFocused(true)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Escape') {
+                          setIsSearchOpen(false);
+                          event.currentTarget.blur();
+                        }
+                        handleSearchSubmit(event);
+                      }}
+                      placeholder="Search people, apps, projects..."
+                      maxLength={100}
+                      aria-label="Search apps, projects, and people"
+                      className="w-full rounded-full border border-[var(--line-subtle)] bg-[var(--surface-inset)] py-2.5 pl-10 pr-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-blue-500/60 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    />
+                    {searchQuery ? (
+                      <button type="button" aria-label="Clear search" onClick={() => setSearchQuery('')} className="absolute right-3 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+                        <X className="h-4 w-4" />
+                      </button>
+                    ) : (
+                      <kbd aria-hidden="true" className="pointer-events-none absolute right-3 rounded-md border border-[var(--line-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">Enter</kbd>
+                    )}
+                  </div>
+                  <AnimatePresence>
+                    {isSearchFocused && searchQuery.trim() !== '' && searchResults}
+                  </AnimatePresence>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
           {isAuthenticated && (
             <div className="relative">
               <button
@@ -463,27 +474,23 @@ export default function Navbar() {
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
             title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-[#121826]/60 text-[#94A3B8] transition-all duration-300 hover:-translate-y-0.5 hover:border-blue-500/40 hover:text-white"
+            className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[var(--surface-inset)] text-[var(--text-primary)] transition-colors hover:text-blue-500"
           >
-            <motion.span key={theme} initial={{ opacity: 0, rotate: -35, scale: 0.7 }} animate={{ opacity: 1, rotate: 0, scale: 1 }} transition={{ duration: 0.24 }}>
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </motion.span>
+            <Sun className="h-[17px] w-[17px]" />
           </button>
           {!isAuthenticated ? (
-            <div className="hidden items-center gap-2 xl:flex">
+            <div className="hidden items-center gap-2 min-[900px]:flex">
               <Link
                 href="/login"
-                className="group inline-flex min-h-10 items-center gap-2 rounded-full border border-white/10 px-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#94A3B8] transition-all duration-300 hover:-translate-y-0.5 hover:border-blue-500/35 hover:bg-blue-500/[0.06] hover:text-white xl:text-[11px]"
+                className="inline-flex items-center rounded-full border border-[var(--line-subtle)] bg-[var(--surface-raised)] px-[17px] py-[10px] text-[0.85rem] font-semibold text-[var(--text-primary)] transition-all hover:-translate-y-0.5 hover:shadow-lg"
               >
-                <LogIn className="h-3.5 w-3.5 text-blue-400 transition-transform group-hover:translate-x-0.5" />
                 Sign In
               </Link>
               <Link
                 href="/signup"
-                className="group inline-flex min-h-10 items-center gap-2 rounded-full bg-blue-600 px-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-white shadow-[0_8px_24px_-12px_rgba(59,130,246,0.85)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-blue-500 hover:shadow-[0_12px_28px_-12px_rgba(59,130,246,0.75)] xl:text-[11px]"
+                className="inline-flex items-center rounded-full border border-transparent bg-[var(--text-primary)] px-[17px] py-[10px] text-[0.85rem] font-semibold text-[var(--background)] transition-all hover:-translate-y-0.5 hover:shadow-lg"
               >
                 Sign Up
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
           ) : (
@@ -552,12 +559,16 @@ export default function Navbar() {
           )}
 
           <button
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            onClick={() => {
+              const nextOpen = !isMobileMenuOpen;
+              setIsMobileMenuOpen(nextOpen);
+              if (nextOpen) setIsSearchOpen(false);
+            }}
             aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={isMobileMenuOpen}
-            className="rounded-xl border border-white/10 bg-[#121826]/60 p-2 text-[#94A3B8] transition-colors hover:text-white xl:hidden"
+            className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[var(--surface-inset)] text-[var(--text-primary)] transition-colors hover:text-blue-500 min-[900px]:hidden"
           >
-            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {isMobileMenuOpen ? <X className="h-[17px] w-[17px]" /> : <Menu className="h-[17px] w-[17px]" />}
           </button>
         </div>
       </div>
@@ -569,32 +580,11 @@ export default function Navbar() {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.26, ease: STUDIO_EASE }}
-            className="overflow-hidden border-t border-white/[0.08] bg-[#090D16]/95 px-4 backdrop-blur-2xl xl:hidden"
+            className="absolute left-0 right-0 top-[calc(100%+8px)] z-[60] min-[900px]:hidden"
           >
-            <div className="mx-auto max-w-[1440px] space-y-2 py-4">
-              <div ref={mobileSearchRef} className="relative mb-3 md:hidden">
-                <button type="button" onClick={submitSearch} disabled={searchQuery.trim().length < 2} aria-label="Search all content" className="absolute left-3.5 top-1/2 flex -translate-y-1/2 items-center justify-center text-[#94A3B8] transition-colors hover:text-blue-300 disabled:cursor-not-allowed"><Search className="h-4 w-4" /></button>
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
-                  onFocus={() => setIsSearchFocused(true)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape') setIsSearchFocused(false);
-                    handleSearchSubmit(event);
-                  }}
-                  placeholder="Search apps, projects, people..."
-                  maxLength={100}
-                  aria-label="Search apps, projects, and people"
-                  className="w-full rounded-xl border border-white/10 bg-[#121826]/80 py-3 pl-10 pr-4 text-sm text-white placeholder:text-[#94A3B8]/70 focus:border-blue-500/60 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                />
-                <AnimatePresence>
-                  {isSearchFocused && searchQuery.trim() !== '' && searchResults}
-                </AnimatePresence>
-              </div>
+            <div className="mx-auto grid gap-1 rounded-[26px] border border-[var(--line-subtle)] bg-[var(--surface-raised)] p-3 shadow-xl backdrop-blur-2xl">
               {navLinks.map((link, idx) => {
-                const Icon = link.icon;
-                const isActive = pathname === link.href;
+                const isActive = pathname === link.href || (link.href !== '/dashboard' && pathname?.startsWith(`${link.href}/`));
                 return (
                   <motion.div
                     key={link.href}
@@ -605,36 +595,30 @@ export default function Navbar() {
                     <Link
                       href={link.href}
                       onClick={() => setIsMobileMenuOpen(false)}
-                      className={`group flex items-center gap-3 rounded-2xl border px-4 py-3.5 text-xs font-semibold uppercase tracking-wider transition-all ${
-                        isActive ? 'border-blue-500/30 bg-blue-600/15 text-white shadow-[0_12px_28px_-22px_rgba(59,130,246,0.9)]' : 'border-white/[0.06] bg-white/[0.025] text-[#94A3B8] hover:border-white/15 hover:bg-white/[0.05] hover:text-white'
+                      className={`rounded-2xl px-4 py-3 text-sm font-medium transition-colors ${
+                        isActive ? 'bg-[var(--surface-inset)] text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:bg-[var(--surface-inset)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      <span className={`flex h-9 w-9 items-center justify-center rounded-xl border ${isActive ? 'border-blue-500/25 bg-blue-500/10 text-blue-300' : 'border-white/[0.07] bg-[#121826]/70 text-[#94A3B8] group-hover:text-blue-300'}`}>
-                        <Icon className="h-4 w-4" />
-                      </span>
-                      <span className="flex-1">{link.name}</span>
-                      <ArrowRight className="h-3.5 w-3.5 opacity-50 transition-transform group-hover:translate-x-0.5" />
+                      {link.name}
                     </Link>
                   </motion.div>
                 );
               })}
               {!isAuthenticated && (
-                <div className="grid grid-cols-2 gap-2 border-t border-white/[0.08] pt-3">
+                <div className="grid grid-cols-2 gap-2 border-t border-[var(--line-subtle)] pt-3">
                   <Link
                     href="/login"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#94A3B8] transition-colors hover:border-blue-500/35 hover:text-white"
+                    className="flex min-h-11 items-center justify-center rounded-full border border-[var(--line-subtle)] bg-[var(--surface-raised)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:shadow-lg"
                   >
-                    <LogIn className="h-4 w-4" />
                     Sign In
                   </Link>
                   <Link
                     href="/signup"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-blue-500"
+                    className="flex min-h-11 items-center justify-center rounded-full bg-[var(--text-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--background)] transition-colors hover:shadow-lg"
                   >
                     Sign Up
-                    <UserPlus className="h-4 w-4" />
                   </Link>
                 </div>
               )}
@@ -642,10 +626,9 @@ export default function Navbar() {
                 <Link
                   href="/panel"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs uppercase tracking-wider font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30"
+                  className="rounded-2xl px-4 py-3 text-sm font-semibold text-amber-500 hover:bg-amber-500/10"
                 >
-                  <LayoutDashboard className="w-4 h-4 text-amber-400" />
-                  <span>{user?.role === 'ADMIN' ? 'Studio Admin Panel' : 'Studio Founder Panel'}</span>
+                  {user?.role === 'ADMIN' ? 'Studio Admin Panel' : 'Studio Founder Panel'}
                 </Link>
               )}
             </div>

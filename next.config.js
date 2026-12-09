@@ -3,6 +3,16 @@ const nextConfig = {
   experimental: {
     agentUpgrade: 'security',
   },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: '/dashboard',
+          destination: '/dashboard-experience.html',
+        },
+      ],
+    };
+  },
   async headers() {
     const securityHeaders = [
       { key: 'X-Content-Type-Options', value: 'nosniff' },

@@ -1,7 +1,17 @@
 export type AppProjectStatus = 'Ready' | 'In Development' | 'Maintenance' | 'Discontinued' | 'Alpha' | 'Beta';
+export type VisibilityStatus = 'everyone' | 'none' | 'link';
+
+export const isVisibleInCatalog = (item: { visibility?: VisibilityStatus }): boolean => (
+  item.visibility === undefined || item.visibility === 'everyone'
+);
+
+export const isAccessibleByLink = (item: { visibility?: VisibilityStatus }): boolean => (
+  item.visibility !== 'none'
+);
 
 export interface AppItem {
   id: string;
+  visibility?: VisibilityStatus;
   name: string;
   category: string;
   rating: number;
@@ -35,6 +45,7 @@ export interface ProjectAttachment {
 
 export interface UpcomingProject {
   id: string;
+  visibility?: VisibilityStatus;
   name: string;
   tagline: string;
   status: AppProjectStatus;
@@ -67,6 +78,32 @@ export interface DashboardContent {
   achievementsHeading: string;
   achievementsDescription: string;
   achievements: DashboardAchievement[];
+}
+
+export function isDashboardContent(value: unknown): value is DashboardContent {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const dashboard = value as Record<string, unknown>;
+  const textFields = [
+    'heroKicker',
+    'heroTitle',
+    'heroDescription',
+    'appsHeading',
+    'appsDescription',
+    'projectsHeading',
+    'projectsDescription',
+    'achievementsHeading',
+    'achievementsDescription',
+  ];
+  if (!textFields.every((field) => typeof dashboard[field] === 'string')) return false;
+  if (!Array.isArray(dashboard.achievements) || dashboard.achievements.length > 100) return false;
+  return dashboard.achievements.every((item) => (
+    !!item
+    && typeof item === 'object'
+    && !Array.isArray(item)
+    && ['id', 'title', 'description', 'metric'].every((field) => (
+      typeof (item as Record<string, unknown>)[field] === 'string'
+    ))
+  ));
 }
 
 export const DEFAULT_DASHBOARD_CONTENT: DashboardContent = {

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import MarkdownRenderer from '@/components/MarkdownRenderer';
 import DocumentationExplorer from '@/components/DocumentationExplorer';
+import VisibilityField from '@/components/VisibilityField';
 import StatusBadge from '@/components/StatusBadge';
 import StudioIcon from '@/components/StudioIcon';
 import { useAuth } from '@/context/AuthContext';
@@ -140,7 +141,7 @@ function EditorPreview({
           <p className="mt-3 break-all text-xs text-slate-400">Rating: {app.rating} · Downloads {app.downloadEnabled === false ? 'paused' : 'enabled'} · {app.downloadUrl || 'No download URL set'}</p>
           {!!app.tags?.length && (
             <div className="mt-4 flex flex-wrap gap-2">
-              {app.tags.map((tag) => <span key={tag} className="rounded-full border border-blue-400/15 bg-blue-500/10 px-3 py-1 text-[11px] text-blue-200">{tag}</span>)}
+              {app.tags.map((tag) => <span key={tag} className="studio-catalog-tag rounded-full px-3 py-1 text-[11px]">{tag}</span>)}
             </div>
           )}
         </article>
@@ -178,8 +179,8 @@ function EditorPreview({
             <div className="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-400" style={{ width: `${project.progress}%` }} />
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
-            {project.techStack.map((item) => <span key={item} className="rounded-full border border-indigo-400/15 bg-indigo-500/10 px-3 py-1 text-[11px] text-indigo-200">{item}</span>)}
-            {project.tags?.map((item) => <span key={item} className="rounded-full border border-blue-400/15 bg-blue-500/10 px-3 py-1 text-[11px] text-blue-200">{item}</span>)}
+            {project.techStack.map((item) => <span key={item} className="studio-catalog-tag rounded-full px-3 py-1 text-[11px]">{item}</span>)}
+            {project.tags?.map((item) => <span key={item} className="studio-catalog-tag rounded-full px-3 py-1 text-[11px]">{item}</span>)}
           </div>
         </article>
         {!!project.galleryImages?.length && (
@@ -274,6 +275,7 @@ export default function PanelEditorPage() {
             setAppTagsInput('');
             setApp({
               id: `app-${Date.now().toString(36)}`,
+              visibility: 'everyone',
               name: '',
               category: 'Software Tool',
               rating: 5,
@@ -291,7 +293,7 @@ export default function PanelEditorPage() {
             if (!match) throw new Error('This app could not be found. Return to the panel and refresh the app list.');
             const tags = match.tags || [];
             setAppTagsInput(tags.join('\n'));
-            setApp({ ...match, detailedDocs: getAppDocumentation(match), tags });
+            setApp({ ...match, visibility: match.visibility || 'everyone', detailedDocs: getAppDocumentation(match), tags });
           }
         } else {
           if (isNew) {
@@ -300,6 +302,7 @@ export default function PanelEditorPage() {
             setProjectGalleryImagesInput('');
             setProject({
               id: `proj-${Date.now().toString(36)}`,
+              visibility: 'everyone',
               name: '',
               tagline: 'Roblox Experience',
               status: 'In Development',
@@ -325,6 +328,7 @@ export default function PanelEditorPage() {
             setProjectGalleryImagesInput(galleryImages.join('\n'));
             setProject({
               ...match,
+              visibility: match.visibility || 'everyone',
               tags,
               techStack,
               galleryImages,
@@ -571,6 +575,7 @@ export default function PanelEditorPage() {
                     <Field label="Category" value={app.category} onChange={(value) => setApp({ ...app, category: value })} />
                     <Field label="Version" value={app.version} onChange={(value) => setApp({ ...app, version: value })} />
                     <label className={labelClass}>Status<select value={app.status} onChange={(event) => setApp({ ...app, status: event.target.value as AppProjectStatus })} className={inputClass}>{statuses.map((status) => <option key={status} value={status}>{status}</option>)}</select></label>
+                    <VisibilityField value={app.visibility} onChange={(visibility) => setApp({ ...app, visibility })} className={inputClass} />
                     <div className="flex items-end gap-2">
                       <div className="min-w-0 flex-1"><Field label="Icon URL" value={app.icon} onChange={(value) => setApp({ ...app, icon: value })} /></div>
                       <ImageUploadButton label="Upload" disabled={imageUploading} onUpload={(file) => handleImageUpload(file, (url) => setApp((current) => current ? { ...current, icon: url } : current))} />
@@ -606,6 +611,7 @@ export default function PanelEditorPage() {
                     <Field label="Project name" value={project.name} onChange={(value) => setProject({ ...project, name: value })} />
                     <Field label="Tagline" value={project.tagline} onChange={(value) => setProject({ ...project, tagline: value })} />
                     <label className={labelClass}>Status<select value={project.status} onChange={(event) => setProject({ ...project, status: event.target.value as AppProjectStatus })} className={inputClass}>{statuses.map((status) => <option key={status} value={status}>{status}</option>)}</select></label>
+                    <VisibilityField value={project.visibility} onChange={(visibility) => setProject({ ...project, visibility })} className={inputClass} />
                     <label className={labelClass}>Progress · {project.progress}%<input type="range" min="0" max="100" value={project.progress} onChange={(event) => setProject({ ...project, progress: Number(event.target.value) })} className="mt-4 w-full accent-blue-500" /></label>
                     <div className="flex items-end gap-2">
                       <div className="min-w-0 flex-1"><Field label="Icon URL" value={project.icon} onChange={(value) => setProject({ ...project, icon: value })} /></div>

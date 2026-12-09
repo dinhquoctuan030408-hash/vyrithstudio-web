@@ -85,29 +85,69 @@ export async function POST(req: Request) {
     const otp = String(randomInt(100000, 1000000));
     await storeEmailOtp(normalizedEmail, purpose, otp);
 
+    const verificationPurpose = purpose === 'signup'
+      ? 'verify your email and finish creating your account'
+      : 'confirm your password change';
     const htmlContent = `
-      <!DOCTYPE html>
+      <!doctype html>
       <html lang="en">
-      <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-      <body style="margin:0;padding:32px 12px;background:#eef2f7;font-family:Arial,Helvetica,sans-serif;color:#172033">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e3e9f2;border-radius:20px;overflow:hidden">
-          <tr><td style="height:5px;background:#2563eb"></td></tr>
-          <tr><td style="padding:32px 32px 12px;text-align:center">
-            <img src="https://vyrithstudio.id.vn/icons/logo.png" width="48" height="48" alt="Vyrith Studio" style="display:block;margin:0 auto 14px;border-radius:12px">
-            <p style="margin:0;color:#2563eb;font-size:12px;font-weight:bold;letter-spacing:2px">VYRITH STUDIO</p>
-            <p style="margin:7px 0 0;color:#738097;font-size:11px;letter-spacing:1.3px;text-transform:uppercase">Secure account verification</p>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <meta name="color-scheme" content="light">
+        <title>Vyrith Studio verification code</title>
+      </head>
+      <body style="margin:0;padding:32px 12px;background:#f1f4f9;font-family:Arial,Helvetica,sans-serif;color:#142033">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse">
+          <tr><td align="center">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;border:1px solid #dce3ee;border-radius:22px;background:#ffffff;overflow:hidden;border-collapse:separate">
+              <tr>
+                <td style="padding:26px 30px;background:#142b5d;background-image:linear-gradient(125deg,#10234c 0%,#1d4ed8 58%,#1687bd 100%)">
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse">
+                    <tr>
+                      <td width="58" valign="middle">
+                        <img src="https://vyrithstudio.id.vn/icons/logo.png" width="46" height="46" alt="Vyrith Studio" style="display:block;width:46px;height:46px;padding:5px;border:1px solid rgba(255,255,255,.35);border-radius:14px;background:#ffffff;object-fit:contain">
+                      </td>
+                      <td valign="middle" style="padding-left:12px">
+                        <p style="margin:0;color:#ffffff;font-size:13px;font-weight:700;letter-spacing:2px">VYRITH STUDIO</p>
+                        <p style="margin:5px 0 0;color:#dbeafe;font-size:11px;letter-spacing:1.1px;text-transform:uppercase">Independent software &amp; game studio</p>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:32px 30px 12px">
+                  <p style="margin:0 0 10px;color:#2563eb;font-size:10px;font-weight:700;letter-spacing:1.7px;text-transform:uppercase">Secure account verification</p>
+                  <h1 style="margin:0;color:#111827;font-size:25px;line-height:1.3">Your verification code</h1>
+                  <p style="margin:14px 0 0;color:#536176;font-size:14px;line-height:1.75">Hello <strong style="color:#142033">${escapeHtml(recipientName || 'there')}</strong>, use this one-time code to ${verificationPurpose}.</p>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:22px 30px 8px">
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #d8e4fb;border-radius:16px;background:#f4f7ff;border-collapse:separate">
+                    <tr><td align="center" style="padding:20px 12px 22px">
+                      <p style="margin:0 0 10px;color:#65748b;font-size:10px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase">One-time passcode</p>
+                      <p style="margin:0;color:#173d8d;font-family:Consolas,'Courier New',monospace;font-size:34px;font-weight:700;letter-spacing:9px">${escapeHtml(otp)}</p>
+                    </td></tr>
+                  </table>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:16px 30px 30px">
+                  <p style="margin:0;color:#536176;font-size:13px;line-height:1.75">This code expires in <strong style="color:#142033">5 minutes</strong> and can only be used once. If you did not request it, you can safely ignore this email.</p>
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:22px;border-top:1px solid #e6ebf2;border-collapse:collapse">
+                    <tr><td style="padding-top:16px;color:#7a8799;font-size:11px;line-height:1.7">For your security, never share this code with anyone, including Vyrith Studio staff.</td></tr>
+                  </table>
+                </td>
+              </tr>
+              <tr>
+                <td align="center" style="padding:17px 24px;background:#f7f9fc;color:#8792a3;font-size:10px;line-height:1.6">
+                  &copy; 2026 Vyrith Studio · <a href="https://vyrithstudio.id.vn" style="color:#2563eb;text-decoration:none">vyrithstudio.id.vn</a>
+                </td>
+              </tr>
+            </table>
           </td></tr>
-          <tr><td style="padding:20px 32px 32px">
-            <h1 style="margin:0 0 12px;color:#111827;font-size:24px;line-height:1.3">Your verification code</h1>
-            <p style="margin:0;color:#536176;font-size:14px;line-height:1.7">Hello <strong style="color:#172033">${escapeHtml(recipientName || 'there')}</strong>, use this one-time code to ${purpose === 'signup' ? 'verify your email and finish creating your account' : 'confirm your password change'}.</p>
-            <div style="margin:24px 0;padding:20px 12px;border:1px solid #dbe7fb;border-radius:14px;background:#f5f8ff;text-align:center">
-              <p style="margin:0 0 8px;color:#738097;font-size:10px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase">One-time passcode</p>
-              <p style="margin:0;color:#1d4ed8;font-family:Consolas,monospace;font-size:32px;font-weight:bold;letter-spacing:9px">${escapeHtml(otp)}</p>
-            </div>
-            <p style="margin:0;color:#536176;font-size:13px;line-height:1.7">This code expires in <strong style="color:#172033">5 minutes</strong> and can only be used once. If you did not request it, you can safely ignore this message.</p>
-            <div style="margin-top:24px;padding-top:18px;border-top:1px solid #e9edf3;color:#8994a5;font-size:11px;line-height:1.7">For your security, never share this code with anyone, including Vyrith Studio staff.</div>
-          </td></tr>
-          <tr><td style="padding:16px 24px;background:#f7f9fc;text-align:center;color:#8994a5;font-size:10px">&copy; 2026 Vyrith Studio · <a href="https://vyrithstudio.id.vn" style="color:#2563eb;text-decoration:none">vyrithstudio.id.vn</a></td></tr>
         </table>
       </body>
       </html>
@@ -119,7 +159,7 @@ export async function POST(req: Request) {
         to: normalizedEmail,
         subject: 'Your Vyrith Studio verification code',
         html: htmlContent,
-        text: `Hello ${recipientName || 'there'}, your Vyrith Studio verification code is ${otp}. It expires in 5 minutes. Never share this code.`,
+        text: `Hello ${recipientName || 'there'}, your Vyrith Studio verification code is ${otp}. Use it to ${verificationPurpose}. It expires in 5 minutes and can only be used once. Never share this code.`,
       });
     } catch (error) {
       await clearEmailOtp(normalizedEmail, purpose, otp);

@@ -1,37 +1,11 @@
 import { NextResponse } from 'next/server';
 import { DB_KEYS, redis } from '@/lib/db';
-import { AppItem, DashboardContent, UpcomingProject } from '@/data/config';
+import { AppItem, DashboardContent, isDashboardContent, UpcomingProject } from '@/data/config';
 import { getSessionUser, isStudioAdminSession } from '@/lib/authSession';
 
 export const dynamic = 'force-dynamic';
 
 const MAX_STUDIO_REQUEST_BYTES = 5 * 1024 * 1024;
-
-function isDashboardContent(value: unknown): value is DashboardContent {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const dashboard = value as Record<string, unknown>;
-  const textFields = [
-    'heroKicker',
-    'heroTitle',
-    'heroDescription',
-    'appsHeading',
-    'appsDescription',
-    'projectsHeading',
-    'projectsDescription',
-    'achievementsHeading',
-    'achievementsDescription',
-  ];
-  if (!textFields.every((field) => typeof dashboard[field] === 'string')) return false;
-  if (!Array.isArray(dashboard.achievements) || dashboard.achievements.length > 100) return false;
-  return dashboard.achievements.every((item) => (
-    !!item
-    && typeof item === 'object'
-    && !Array.isArray(item)
-    && ['id', 'title', 'description', 'metric'].every((field) => (
-      typeof (item as Record<string, unknown>)[field] === 'string'
-    ))
-  ));
-}
 
 async function readBoundedBody(request: Request): Promise<string | null> {
   const declaredLength = Number(request.headers.get('content-length') || 0);
